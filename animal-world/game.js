@@ -846,7 +846,7 @@
   function openBook(id) { if (screen !== 'book') bookFrom = screen; show('book'); id ? openSpread(id) : openIndex(); }
   function openIndex() {
     $('book-spread').hidden = true; const x = $('book-index'); x.hidden = false; window.scrollTo(0, 0);
-    x.innerHTML = `<h1>Things about animals</h1><div class="row"><button class="oval bk" style="margin:12px 0 18px">Close the book</button></div>` + SECTIONS.map(s => `<h2>${s.name}</h2><div class="idx">${inSection(s.id).map(a => `<button data-id="${a.id}"><canvas></canvas>${a.name}</button>`).join('')}</div>`).join('');
+    x.innerHTML = `<h1>Things about animals</h1><p class="lead stars-count">Answer the 3 questions on an animal's page to earn its star. ⭐ ${ANIMALS.filter(a => known(a.id)).length} of ${ANIMALS.length}</p><div class="row"><button class="oval bk" style="margin:12px 0 18px">Close the book</button></div>` + SECTIONS.map(s => `<h2>${s.name}</h2><div class="idx">${inSection(s.id).map(a => `<button data-id="${a.id}"><canvas></canvas>${a.name}${known(a.id) ? '<span class="got" role="img" aria-label="You know this animal">⭐</span>' : ''}</button>`).join('')}</div>`).join('');
     x.querySelectorAll('.idx button').forEach(b => { Art.portrait(b.firstChild, byId[b.dataset.id], { t: 1 }); b.addEventListener('click', () => { snd.tap(); openSpread(b.dataset.id); }); });
     on(x, '.bk', () => { bookFrom === 'map' && S.sec ? openMap(S.sec) : openHome(); });
   }
@@ -855,13 +855,33 @@
     $('book-index').hidden = true; e.hidden = false; window.scrollTo(0, 0);
     e.innerHTML = `<h1>Things about the ${a.name}</h1><div class="pages">
       <section><canvas id="bk-draw"></canvas><p class="hear"><button class="oval small vo">Hear its sound</button></p><ul class="facts">${a.facts.map(f => `<li>${f}</li>`).join('')}</ul></section>
-      <section><dl><dt>Superpower</dt><dd>${a.power}</dd><dt>Home</dt><dd>${a.home}</dd><dt>Eats</dt><dd>${a.eats}</dd><dt>Size</dt><dd>${a.size}</dd><dt>In battle</dt><dd>${a.moves.map(m => m.name).join(', ')}</dd><dt>Steals</dt><dd>${stealText(a)} ${a.steals.food[0]}</dd></dl>
+      <section><aside class="ask-note" id="bk-ask" aria-label="A question about the ${a.name}"></aside><dl><dt>Superpower</dt><dd>${a.power}</dd><dt>Home</dt><dd>${a.home}</dd><dt>Eats</dt><dd>${a.eats}</dd><dt>Size</dt><dd>${a.size}</dd><dt>In battle</dt><dd>${a.moves.map(m => m.name).join(', ')}</dd><dt>Steals</dt><dd>${stealText(a)} ${a.steals.food[0]}</dd></dl>
       <div class="photo"><img alt="Photo of ${esc(a_an(a.name))}" src="${esc(ph[0])}" referrerpolicy="no-referrer"></div><p class="credit">Photo: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(ph[3])}" target="_blank" rel="noopener">${esc(ph[1])}</a>, ${esc(ph[2])}</p></section></div>
       <div class="book-nav"><button class="oval small pv" aria-label="Page before: ${prev.name}">Back a page</button><button class="oval small ix">All animals</button><button class="oval small nx" aria-label="Next page: ${next.name}">Next page</button></div>`;
-    Art.portrait($('bk-draw'), a, { t: 1 });
+    Art.portrait($('bk-draw'), a, { t: 1 }); askAbout(a);
     const img = e.querySelector('.photo img'); img.addEventListener('error', () => { const box = img.parentNode; if (!box) return; box.classList.add('none'); box.innerHTML = '<canvas></canvas>'; Art.portrait(box.firstChild, a, { t: 2, mouth: .8, walk: 1 }); const cr = e.querySelector('.credit'); if (cr) cr.textContent = 'The photo needs the internet, so here is a drawing.'; });
     e.querySelector('.vo').addEventListener('click', () => { Snd.unlock(); Snd.call(a.id); });
     on(e, '.pv', () => openSpread(prev.id)); on(e, '.nx', () => openSpread(next.id)); on(e, '.ix', openIndex);
+  }
+
+  /* a question on the side of every page. The answer is always somewhere on the page */
+  const quizOf = id => (S.quiz || (S.quiz = {}))[id] || (S.quiz[id] = []), known = id => ((S.quiz || {})[id] || []).length >= 3;
+  function askAbout(a, again) {
+    const box = $('bk-ask'), got = quizOf(a.id), list = Quiz[a.id], left = list.map((q, i) => i).filter(i => !got.includes(i));
+    if (!left.length && again == null) {
+      box.innerHTML = `<h2>⭐ You know the ${a.name}!</h2><p>You answered all 3 questions.</p><button class="oval small" data-q="more">Ask me again</button>`;
+      return on(box, '[data-q=more]', () => { snd.tap(); askAbout(a, 0); });
+    }
+    const at = again == null ? left[0] : again, [q, yes, no1, no2, why] = list[at], opts = [yes, no1, no2].sort(() => Math.random() - .5), n = again == null ? got.length : again;
+    box.innerHTML = `<h2>Question ${n + 1} of 3</h2><p class="q">${q}</p><div class="opts">${opts.map((o, i) => `<button data-i="${i}">${o}</button>`).join('')}</div><p class="say" role="status"></p>`;
+    const say = box.querySelector('.say'), bs = [...box.querySelectorAll('[data-i]')];
+    bs.forEach((b, i) => b.addEventListener('click', () => {
+      if (opts[i] !== yes) { snd.wrong(); b.disabled = true; b.classList.add('no'); say.textContent = 'Not that one. Look for the answer on this page, then try again!'; return; }
+      snd.right(); bs.forEach(x => { x.disabled = true; }); b.classList.add('yes'); if (!got.includes(at)) { got.push(at); save(); }
+      const more = again == null ? got.length < 3 : again < 2, star = again == null && !more; if (star) setTimeout(snd.rank, 500);
+      say.innerHTML = `<b>Yes!</b> ${why}`; say.insertAdjacentHTML('afterend', `<button class="oval go small" data-q="next">${more ? 'Next question' : star ? 'Get my star ⭐' : 'Done'}</button>`);
+      on(box, '[data-q=next]', () => { snd.tap(); askAbout(a, again == null || !more ? undefined : again + 1); });
+    }));
   }
 
   /* =======================================================================  the brain break  */

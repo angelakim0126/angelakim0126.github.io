@@ -63,6 +63,8 @@ place, and each animal has its own moves and its own things to steal.
   and plant, and `sprites.js` lists them. They are made by the scripts in `tools/`, so don't edit
   them by hand: change `tools/beasts-a.js`, `beasts-b.js` or `scene.js`, then run `tools/bake.py`.
 - `art.js`: shows those pictures and paints the ground, sky and mist. `battle.js`: battle rules. `game.js`: everything else.
+- `quiz.js`: the question on the side of every book page (Iris's idea), three for each animal. All
+  three right earns that animal's star. If you change a fact in `animals.js`, check its questions too.
 - `math.js`: the brain break. Every 5 minutes of play, one puzzle in the style of AoPS / Beast
   Academy level 3 has to be solved to keep playing. They are short stories with easy numbers, with no
   "how many ways" counting puzzles, and a hint button. A wrong answer gives a hint; three wrong
