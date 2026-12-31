@@ -278,6 +278,9 @@ main {
   color: #f5a623;
   border: 1px solid rgba(245, 166, 35, 0.4);
 }
+.card--mathcounts::before {
+  background: linear-gradient(135deg, #fa5400 0%, #fa5400 50%, #e9eef2 50%, #e9eef2 100%);
+}
 .card--storm,
 .card--storm .card__desc,
 .card--storm .card__for {

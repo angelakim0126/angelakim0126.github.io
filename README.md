@@ -11,6 +11,7 @@ Landing page for personal projects I've built with Claude for my kids:
 - ⌨️ [Isa's Typing Quest](https://angelakim0126.github.io/typing-quest/) — for Iris (touch-typing practice, starring her dragon Isa)
 - 🐾 [Animal World](https://angelakim0126.github.io/animal-world/) — for Iris (she designed it: explore, mark territory, battle, and a book of animal facts)
 - π [Pi Digits Challenge](https://angelakim0126.github.io/pi/) — for George
+- ⏱️ [MATHCOUNTS Prep](https://angelakim0126.github.io/mathcounts/) — for George (countdown matches, timed past tests, missed-problem list)
 - 🔴 [Iris's Secret Pokemon Quest](https://angelakim0126.github.io/pokemon-quest/) — for Iris (learn → quiz → battle, all 1025 Pokemon)
 
 ### Iris's Secret Pokemon Quest
@@ -74,3 +75,17 @@ place, and each animal has its own moves and its own things to steal.
 - Photos load from Wikimedia Commons, with the photographer credited on each page. Without
   internet, the book shows the drawing instead.
 - Fonts (Andika, Patrick Hand) are under the SIL Open Font License; see `animal-world/fonts/`.
+
+### MATHCOUNTS Prep
+
+Linked from George's Game Hub. Three tabs:
+
+- **Countdown**: against the computer, or Iris / Mom / Dad / a friend on one screen. Each side gets
+  its own question level (Iris: Kangaroo grade 2; Mom and Dad: Warm-up, Chapter or State).
+  Question types live in `mathcounts/questions.js` and make fresh numbers every time. After
+  changing any, run `node mathcounts/check.js`, which solves each one a second way.
+- **Past tests**: timers and answer sheets. Problems are not stored here, only links to the official
+  booklets on mathcounts.org, answers, and a short description of each skill (`tests.js`).
+  2024 to 2026 grade themselves. 2022 and 2023 link to the official key.
+- **Missed**: saved in the browser. "Copy" moves the list to a private Claude page that writes similar
+  questions. That page uses its own copies of `tests.js` and `questions.js`, so update both together.
