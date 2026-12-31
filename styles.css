@@ -203,7 +203,14 @@ main {
   backdrop-filter: blur(4px);
 }
 
+/* Animal World: the round badge Iris drew */
+.card__emoji--badge { width: 64px; height: 64px; }
+.card__emoji--badge svg { width: 100%; height: 100%; display: block; }
+
 /* Card themes */
+.card--animal::before {
+  background: linear-gradient(135deg, #d9f2c4 0%, #ffe9b8 55%, #ffd0dd 100%);
+}
 .card--coloring::before {
   background: linear-gradient(135deg, #ffd6f0 0%, #d6e9ff 100%);
 }

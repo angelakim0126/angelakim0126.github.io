@@ -1,0 +1,638 @@
+/* ===========================================================================
+   game.js — Animal World
+   ---------------------------------------------------------------------------
+   Follows Iris's six drawings:
+     1. a door from Isa's Mountain       (that is the card on ../index.html)
+     2. a section with levels 1 to 6     (#screen-map)
+     3. your animal among other animals  (#screen-roam)
+     4. a battle                         (#screen-battle, rules in battle.js)
+     5. explore and mark territories     (#screen-roam)
+     6. a book of things about animals   (#screen-book)
+   And Mom's rule: every 5 minutes of play, one math puzzle (math.js).
+   =========================================================================== */
+(function () {
+  "use strict";
+  const { SECTIONS, ANIMALS, PLACES, byId, inSection, section } = window.World;
+  const Art = window.Art, Battle = window.Battle;
+  const $ = id => document.getElementById(id);
+  const rand = (a, b) => Math.random() * (b - a) + a;
+  const choice = a => a[Math.floor(Math.random() * a.length)];
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const BREAK_MS = 5 * 60 * 1000;     // Mom's rule: a math puzzle every 5 minutes
+  const IDLE_MS = 60 * 1000;          // the clock rests if nobody has touched anything for a minute
+
+  /* =======================================================================  save  */
+  const KEY = 'animal_world_v1';
+  const blank = () => ({ name: '', muted: false, sec: null, animal: {}, done: {}, playMs: 0, skill: 2, solved: 0, recent: [], seenHelp: false });
+  let S = blank();
+  try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
+  const doneIn = s => S.done[s] || 0;             // how many places this section has won
+
+  /* =======================================================================  sound  */
+  let actx = null;
+  function tone(f, d, type, v, when) {
+    if (S.muted) return;
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + (when || 0);
+      o.type = type || 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(v || .05, t);
+      o.connect(g); g.connect(actx.destination); o.start(t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.stop(t + d);
+    } catch (e) { }
+  }
+  const seq = (fs, gap, d, type, v) => fs.forEach((f, i) => tone(f, d, type, v, i * gap));
+  const snd = {
+    tap: () => tone(620, .05, 'square', .02), get: () => seq([660, 990], .07, .12), mark: () => seq([392, 523, 659], .08, .16),
+    alert: () => seq([740, 554, 740], .11, .12, 'square', .035), hit: () => { tone(180, .13, 'square', .05); tone(110, .18, 'sawtooth', .035, .03); },
+    miss: () => tone(420, .16, 'sine', .035), dodge: () => seq([520, 780], .05, .1, 'sine', .05), scare: () => seq([150, 120, 95], .09, .22, 'sawtooth', .045),
+    heal: () => seq([523, 659, 784], .09, .2, 'sine', .05), win: () => seq([523, 659, 784, 1047], .12, .26, 'triangle', .06), lose: () => seq([392, 330, 262], .17, .3, 'triangle', .05),
+    right: () => seq([659, 880, 1175], .09, .2, 'triangle', .06), wrong: () => tone(196, .22, 'sine', .06)
+  };
+
+  /* =======================================================================  screens  */
+  let screen = 'home';
+  function show(name) {
+    if (screen === 'roam' && name !== 'roam') keys.clear();
+    screen = name;
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === 'screen-' + name));
+    window.scrollTo(0, 0); $('toast').classList.remove('show');
+  }
+  let toastT = 0;
+  function toast(m, ms) { $('toast').textContent = m; $('toast').classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('show'), ms || 2400); }
+  function modal(html, after) {
+    $('modal-sheet').innerHTML = html; $('modal').classList.add('active'); keys.clear();
+    $('modal-sheet').querySelectorAll('canvas[data-an]').forEach(c => Art.portrait(c, byId[c.dataset.an], { t: 1, crown: c.dataset.crown === '1', hurt: c.dataset.hurt === '1' }));
+    if (after) after($('modal-sheet'));
+    const f = $('modal-sheet').querySelector('input, .go, button'); if (f) f.focus({ preventScroll: true });
+  }
+  const closeModal = () => $('modal').classList.remove('active');
+  const modalOpen = () => $('modal').classList.contains('active');
+  const on = (root, sel, fn) => { const e = root.querySelector(sel); if (e) e.addEventListener('click', () => { snd.tap(); fn(); }); };
+  const a_an = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
+  const low = an => an.name.toLowerCase().replace('siberian', 'Siberian').replace('canada', 'Canada');
+
+  /* =======================================================================  top bar + menu  */
+  const drawName = () => { $('name-btn').textContent = S.name || 'Name'; $('name-btn').setAttribute('aria-label', S.name ? 'Your name: ' + S.name : 'Type your name'); };
+  $('name-btn').addEventListener('click', () => {
+    if (battle && battle.busy) return;
+    modal(`<h2>What is your name?</h2><input id="nm" maxlength="14" autocomplete="off" value="${esc(S.name)}" aria-label="Your name"><div class="row"><button class="oval go">Save my name</button></div>`, r => {
+      const ok = () => { S.name = $('nm').value.trim(); save(); drawName(); closeModal(); };
+      on(r, '.go', ok); $('nm').addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
+    });
+  });
+  $('menu-btn').addEventListener('click', () => {
+    if (battle && battle.busy) return; snd.tap();
+    const inLevel = screen === 'roam' || screen === 'battle';
+    modal(`<h2>Menu</h2><div class="col">
+      <button class="oval go" data-a="back">Keep playing</button>
+      ${inLevel ? '<button class="oval" data-a="map">Leave this place</button>' : ''}
+      ${screen !== 'home' ? '<button class="oval" data-a="home">All the sections</button>' : ''}
+      ${!inLevel && screen !== 'book' ? '<button class="oval" data-a="book">Things about animals</button>' : ''}
+      <button class="oval" data-a="snd">Sound is ${S.muted ? 'off' : 'on'}</button>
+      <button class="oval" data-a="hub">Go to Isa's Mountain</button></div>
+      <p>Math puzzles solved: ${S.solved}</p>`, r => {
+      on(r, '[data-a=back]', closeModal);
+      on(r, '[data-a=map]', () => { closeModal(); battle = null; world = null; openMap(S.sec); });
+      on(r, '[data-a=home]', () => { closeModal(); battle = null; world = null; openHome(); });
+      on(r, '[data-a=book]', () => { closeModal(); openBook(); });
+      on(r, '[data-a=snd]', () => { S.muted = !S.muted; save(); r.querySelector('[data-a=snd]').textContent = 'Sound is ' + (S.muted ? 'off' : 'on'); snd.get(); });
+      on(r, '[data-a=hub]', () => { save(); location.href = '../'; });
+    });
+  });
+
+  /* =======================================================================  home + pick  */
+  const FACE = { cats: 'lion', dogs: 'wolf', bears: 'panda', ocean: 'orca', birds: 'baldeagle', pond: 'axolotl' };
+  function openHome() {
+    show('home');
+    $('section-grid').innerHTML = SECTIONS.map(s => `<button class="sec" data-s="${s.id}" style="--c:${s.color}"><canvas></canvas><b>${s.name}</b><small>${doneIn(s.id) ? `${doneIn(s.id)} of 6 won` : inSection(s.id).length + ' animals'}</small></button>`).join('');
+    $('section-grid').querySelectorAll('.sec').forEach(b => {
+      Art.portrait(b.firstChild, byId[S.animal[b.dataset.s] || FACE[b.dataset.s]], { t: 1 });
+      b.addEventListener('click', () => { snd.tap(); S.sec = b.dataset.s; save(); S.animal[S.sec] ? openMap(S.sec) : openPick(S.sec); });
+    });
+  }
+  $('home-book').addEventListener('click', () => { snd.tap(); openBook(); });
+
+  const stealText = an => an.steals.land ? `${an.steals.food[1]} or land` : an.steals.food[1];
+  function openPick(sec) {
+    show('pick'); const s = section(sec);
+    $('pick-title').textContent = 'Pick your ' + s.group;
+    $('pick-lead').textContent = `Your ${s.group} stays with you in all 6 places.`;
+    $('pick-grid').innerHTML = inSection(sec).map(a => `<button class="pick" data-id="${a.id}"><canvas></canvas><b>${a.name}</b><p>${a.moves.map(m => m.name).join(', ')}</p><p>Steals ${stealText(a)} ${a.steals.food[0]}</p></button>`).join('');
+    $('pick-grid').querySelectorAll('.pick').forEach(b => {
+      Art.portrait(b.firstChild, byId[b.dataset.id], { t: 1 });
+      b.addEventListener('click', () => { snd.mark(); S.animal[sec] = b.dataset.id; save(); openMap(sec); });
+    });
+  }
+
+  /* =======================================================================  page 2: the mountain with levels 1 to 6  */
+  const SPOTS = [[37, 89], [55, 74.5], [41, 60], [57, 45.5], [45, 31], [53, 16.5]];
+  function openMap(sec) {
+    if (!byId[S.animal[sec]]) return openPick(sec);
+    S.sec = sec; save(); show('map');
+    const s = section(sec), an = byId[S.animal[sec]], done = doneIn(sec);
+    $('map-section').textContent = s.name;
+    $('map-who').textContent = `Your ${an.name} ${s.group}`;
+    Art.portrait($('map-animal'), an, { t: 1, crown: done >= 6 });
+    $('map-spots').innerHTML = PLACES[sec].map((p, i) => {
+      const st = i < done ? 'done' : i === done ? 'now' : 'locked', dis = st === 'locked' ? 'disabled' : '';
+      return `<div class="spot ${st}" style="left:${SPOTS[i][0]}%;top:${SPOTS[i][1]}%"><button class="oval num" data-i="${i}" ${dis} aria-label="Level ${i + 1}, ${p.name}${st === 'locked' ? ', locked' : ''}">${i + 1}</button>${st === 'now' ? `<button class="oval play" data-i="${i}">Play</button>` : ''}<span class="place">${p.name}</span></div>`;
+    }).join('');
+    $('map-spots').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { snd.tap(); introLevel(+b.dataset.i); }));
+    drawMountain(sec);
+    const now = $('map-spots').querySelector('.now'); if (now && innerWidth < 761) now.scrollIntoView({ block: 'nearest' });
+  }
+  $('map-change').addEventListener('click', () => { snd.tap(); openPick(S.sec); });
+  $('map-book').addEventListener('click', () => { snd.tap(); openBook(S.animal[S.sec]); });
+  function fit(cv) {
+    const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), w = Math.round(r.width * d), h = Math.round(r.height * d);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); return { c, w: r.width, h: r.height };
+  }
+  function drawMountain(sec) {
+    const { c, w, h } = fit($('map-canvas')); c.clearRect(0, 0, w, h);
+    const half = y => (.13 + .325 * Math.pow(clamp((y / h - .02) / .98, 0, 1), .8)) * w, mid = w * .48;
+    const edge = (y, side) => mid + side * half(y) + Math.sin(y * .045 + side) * 7;
+    const top = i => h * (SPOTS[i][1] - 9.6) / 100;
+    for (let i = 5; i >= 0; i--) {
+      const p = PLACES[sec][i], y0 = i === 5 ? h * .062 : top(i), y1 = i ? top(i - 1) + 14 : h - 3;
+      const path = new Path2D(); path.moveTo(edge(y0, -1), y0);
+      if (i === 5) path.quadraticCurveTo(mid, y0 - 26, edge(y0, 1), y0);
+      else for (let k = 1; k <= 12; k++) { const x = edge(y0, -1) + (edge(y0, 1) - edge(y0, -1)) * k / 12; path.lineTo(x, y0 + Math.sin(k * 1.7 + i * 2) * 6); }
+      for (let y = y0; y <= y1; y += 12) path.lineTo(edge(y, 1), y);
+      path.lineTo(edge(y1, 1), y1); path.lineTo(edge(y1, -1), y1); for (let y = y1; y >= y0; y -= 12) path.lineTo(edge(y, -1), y); path.closePath();
+      c.fillStyle = p.ground; c.fill(path); Art.rub(c, [path], .42); c.lineJoin = 'round'; c.lineWidth = 2.8; c.strokeStyle = Art.PENCIL; c.stroke(path);
+    }
+    for (let i = 5; i >= 0; i--) {
+      const p = PLACES[sec][i], y = h * SPOTS[i][1] / 100, hw = half(y);
+      [[-.76, 12], [-.52, -4], [.62, -2], [.86, 14]].forEach((q, k) => {
+        const x = mid + q[0] * hw; if (Math.abs(x - w * SPOTS[i][0] / 100 - (q[0] > 0 ? 60 : 0)) < 78) return;
+        c.save(); c.translate(x, y + q[1] + 14); const sc = .72 * Math.min(1, w / 520); c.scale(sc, sc); Art.deco(c, p.deco[k], k + i); c.restore();
+      });
+    }
+    /* flag at the very top */
+    c.save(); c.translate(mid, h * .062 - 12); c.lineWidth = 3.4; c.strokeStyle = Art.PENCIL; c.fillStyle = doneIn(sec) >= 6 ? '#ffd766' : '#f58fae'; c.beginPath(); c.moveTo(0, 4); c.lineTo(0, -20); c.lineTo(24, -13); c.lineTo(0, -5); c.fill(); c.stroke(); c.restore();
+  }
+
+  /* =======================================================================  a level: explore and mark  */
+  const COLS = 6, ROWS = 5, ZW = 300, ZH = 250, WW = COLS * ZW, WH = ROWS * ZH, DEN = 24;   // den = bottom-left zone
+  const MINE = '#f0407f', RIVAL_COL = [null, null, '#6a45b5', '#20508f', '#b5491c'], TINT = [null, '#ffb0cd', '#cdb9f3', '#a5c6f0', '#f7bd98'];
+  const GOAL_LAND = [8, 9, 10, 11, 12, 13], GOAL_FOOD = [4, 6, 7, 8, 9, 10], GOAL_WINS = [1, 2, 2, 3, 3, 4];
+  const START = { 2: [0, 1, 6, 7, 2, 12], 3: [4, 5, 10, 11, 3, 9], 4: [22, 23, 28, 29, 17, 27] };       // which zones each rival starts with
+  const zoneAt = (x, y) => clamp(Math.floor(y / ZH), 0, ROWS - 1) * COLS + clamp(Math.floor(x / ZW), 0, COLS - 1);
+  const zc = z => ({ x: (z % COLS + .5) * ZW, y: (Math.floor(z / COLS) + .5) * ZH });
+  const next2 = z => { const x = z % COLS, y = Math.floor(z / COLS), r = []; if (x) r.push(z - 1); if (x < COLS - 1) r.push(z + 1); if (y) r.push(z - COLS); if (y < ROWS - 1) r.push(z + COLS); return r; };
+  let world = null, battle = null;
+  const keys = new Set(); let finger = null;
+
+  function introLevel(i) {
+    const p = PLACES[S.sec][i], an = byId[S.animal[S.sec]], chief = byId[p.chief], food = an.steals.food;
+    modal(`<h2>${p.name}</h2><canvas data-an="${p.chief}" data-crown="1"></canvas>
+      <ul><li>Mark <b>${GOAL_LAND[i]}</b> pieces of land.</li><li>Collect <b>${GOAL_FOOD[i]}</b> ${food[1]} ${food[0]}</li><li>Win <b>${GOAL_WINS[i]}</b> ${GOAL_WINS[i] === 1 ? 'battle' : 'battles'}.</li><li>Then beat the chief, a big ${low(chief)}!</li></ul>
+      ${S.seenHelp ? '' : `<p>Walk with the arrows. Stand next to your own land and press <b>Mark</b>. If you go into another animal's land, it will come to battle you.</p>`}
+      <div class="row"><button class="oval go big">Go</button><button class="oval no">Not yet</button></div>`, r => {
+      on(r, '.go', () => { closeModal(); S.seenHelp = true; save(); startLevel(i); }); on(r, '.no', closeModal);
+    });
+  }
+
+  function startLevel(i) {
+    const sec = S.sec, place = PLACES[sec][i], an = byId[S.animal[sec]], d = zc(DEN);
+    const owner = new Array(COLS * ROWS).fill(0); owner[DEN] = 1;
+    /* if a rival is the same kind as you, a cousin from the same section takes its place */
+    const cast = place.rivals.map(id => id !== an.id ? id : (inSection(byId[id].sec).find(q => q.id !== an.id && !place.rivals.includes(q.id)) || byId[id]).id);
+    const rivals = cast.map((id, k) => {
+      const me = k + 2; START[me].forEach(z => { owner[z] = me; }); const h = zc(START[me][0]);
+      return { an: byId[id], id: me, x: h.x, y: h.y, home: START[me][0], face: 1, mode: 'wander', t: rand(0, 2), goal: null, walk: 0, bang: 0 };
+    });
+    const decos = []; for (let z = 0; z < COLS * ROWS; z++) { const c = zc(z); for (let k = 0; k < 3; k++) { let x, y, n = 0; do { x = c.x + rand(-ZW / 2 + 26, ZW / 2 - 26); y = c.y + rand(-ZH / 2 + 34, ZH / 2 - 12); } while (++n < 12 && (Math.hypot(x - c.x, (y - c.y) * 1.2) < 66 || decos.some(q => Math.hypot(q.x - x, q.y - y) < 48))); decos.push({ x, y, kind: choice(place.deco), seed: Math.floor(rand(0, 12)) }); } }
+    world = { sec, i, place, an, owner, rivals, decos, items: [], stash: 0, t: 0, shake: 0, chief: null, mark: null, grace: 2.5, sneakIn: 22 - i, foodIn: 8, wins: 0, needWins: GOAL_WINS[i], trail: [], cam: { x: d.x, y: d.y }, rings: [],
+      me: { x: d.x, y: d.y + 34, face: 1, walk: 0 }, ground: paintGround(place, sec), needLand: GOAL_LAND[i], needFood: GOAL_FOOD[i], water: sec === 'ocean' };
+    owner.forEach((o, z) => { if (o > 1 && Math.random() < .75) addFood(z); }); for (let k = 0; k < 2; k++) addFood(choice(owner.map((o, z) => o ? -1 : z).filter(z => z >= 0)));
+    show('roam'); drawGoals(); alertMsg('');
+  }
+  function addFood(z) { const c = zc(z); world.items.push({ x: c.x + rand(-95, 95), y: c.y + rand(-70, 80), z, born: world.t }); }
+  const landCount = () => world.owner.filter(o => o === 1).length;
+
+  /* the ground is painted once, like a big sheet of paper */
+  function paintGround(p, sec) {
+    const cv = document.createElement('canvas'); cv.width = WW; cv.height = WH; const c = cv.getContext('2d');
+    c.fillStyle = p.ground; c.fillRect(0, 0, WW, WH);
+    for (let k = 0; k < 60; k++) { c.fillStyle = p.patch; c.globalAlpha = .75; c.beginPath(); c.ellipse(rand(0, WW), rand(0, WH), rand(50, 150), rand(28, 80), rand(-.4, .4), 0, 7); c.fill(); }
+    c.globalAlpha = 1; const full = new Path2D(); full.rect(0, 0, WW, WH); Art.rub(c, [full], .3);
+    c.strokeStyle = sec === 'ocean' ? 'rgba(255,255,255,.55)' : 'rgba(50,50,50,.13)'; c.lineWidth = 3; c.lineCap = 'round';
+    for (let k = 0; k < 130; k++) { const x = rand(0, WW), y = rand(0, WH); c.beginPath(); if (sec === 'ocean') { c.moveTo(x, y); c.quadraticCurveTo(x + 9, y - 8, x + 18, y); c.quadraticCurveTo(x + 27, y + 8, x + 36, y); } else { c.moveTo(x, y); c.lineTo(x + 3, y - 8); c.moveTo(x + 7, y); c.lineTo(x + 8, y - 10); } c.stroke(); }
+    return cv;
+  }
+
+  let alertT = 0;
+  function alertMsg(m, ms) { const a = $('alert'); clearTimeout(alertT); if (!m) { a.classList.remove('show'); return; } a.textContent = m; a.classList.add('show'); alertT = setTimeout(() => a.classList.remove('show'), ms || 3800); }
+  function drawGoals() {
+    const w = world, L = landCount(), f = w.an.steals.food;
+    $('goals').innerHTML = `<b>${w.place.name}</b><span class="${L >= w.needLand ? 'ok' : ''}">Land ${L} of ${w.needLand}</span><br><span class="${w.stash >= w.needFood ? 'ok' : ''}">${f[0]} ${w.stash} of ${w.needFood}</span><br><span class="${w.wins >= w.needWins ? 'ok' : ''}">Battles won ${w.wins} of ${w.needWins}</span>${w.chief ? '<br><b>Find the chief!</b>' : ''}`;
+  }
+  function checkGoals() {
+    const w = world; drawGoals();
+    if (!w.chief && landCount() >= w.needLand && w.stash >= w.needFood && w.wins >= w.needWins) {
+      const spots = [8, 9, 14, 15, 20, 21].map(zc).sort((a, b) => dist(b, w.me) - dist(a, w.me)), s = spots[1];
+      w.chief = { an: byId[w.place.chief], x: s.x, y: s.y, face: -1, wait: 0, walk: 0 }; snd.scare();
+      alertMsg(`The chief is here! Follow the crown to find the ${low(w.chief.an)}.`, 6000); drawGoals();
+    }
+  }
+
+  /* ---- what can Mark do right here? ---- */
+  function markState() {
+    const w = world, z = zoneAt(w.me.x, w.me.y), o = w.owner[z];
+    if (o === 1) return { z, ok: false, why: 'This land is already yours.' };
+    if (o > 1) { const r = w.rivals.find(q => q.id === o); if (r.mode !== 'flee') return { z, ok: false, why: `This land belongs to the ${low(r.an)}. Win a battle first!` }; }
+    if (!next2(z).some(n => w.owner[n] === 1)) return { z, ok: false, why: 'Mark land that touches your own land.' };
+    return { z, ok: true };
+  }
+  function pressMark() {
+    if (screen !== 'roam' || !world || paused() || world.mark) return;
+    const m = markState(); if (!m.ok) { toast(m.why); return; }
+    world.mark = { z: m.z, t: 0 }; tone(330, .1, 'sine', .04);
+  }
+  $('mark-btn').addEventListener('pointerdown', e => { e.preventDefault(); pressMark(); });
+  $('mark-btn').addEventListener('click', e => { if (e.detail === 0) pressMark(); });
+
+  const paused = () => modalOpen() || brainOpen() || document.hidden;
+
+  /* ---- one tick of the world ---- */
+  function step(dt) {
+    const w = world, m = w.me; w.t += dt; if (w.grace > 0) w.grace -= dt;
+    /* walk */
+    let dx = 0, dy = 0;
+    if (keys.has('left')) dx--; if (keys.has('right')) dx++; if (keys.has('up')) dy--; if (keys.has('down')) dy++;
+    if (!dx && !dy && finger) { const fx = finger.x - m.x, fy = finger.y - m.y, l = Math.hypot(fx, fy); if (l > 14) { dx = fx / l; dy = fy / l; } }
+    if (w.mark) { dx = dy = 0; w.mark.t += dt; if (w.mark.t > 1) finishMark(); }
+    const len = Math.hypot(dx, dy), sp = 205 + w.an.stats[1] * 11;
+    if (len) { m.x = clamp(m.x + dx / len * sp * dt, 40, WW - 40); m.y = clamp(m.y + dy / len * sp * dt, 70, WH - 14); if (Math.abs(dx) > .15) m.face = dx > 0 ? 1 : -1; }
+    m.walk += ((len ? 1 : 0) - m.walk) * Math.min(1, dt * 12);
+    const last = w.trail[0]; if (!last || dist(last, m) > 6) { w.trail.unshift({ x: m.x, y: m.y, face: m.face }); if (w.trail.length > 40) w.trail.pop(); }
+
+    /* pick up food */
+    const zone = zoneAt(m.x, m.y);
+    for (let k = w.items.length - 1; k >= 0; k--) if (dist(w.items[k], m) < 46) {
+      const it = w.items.splice(k, 1)[0], o = w.owner[it.z]; w.stash++; snd.get(); w.rings.push({ x: it.x, y: it.y, t: 0, text: '+1' });
+      if (o > 1) { const r = w.rivals.find(q => q.id === o); if (r.mode === 'wander' || r.mode === 'chase') { r.mode = 'chase'; r.t = 0; r.mad = 3; r.bang = 1; alertMsg(`You took food from the ${low(r.an)}! It is chasing you!`); } }
+      checkGoals();
+    }
+    w.foodIn -= dt; if (w.foodIn < 0) { w.foodIn = 9; const theirs = w.owner.map((o, z) => o > 1 ? z : -1).filter(z => z >= 0); if (w.items.length < 9) addFood(theirs.length && Math.random() < .75 ? choice(theirs) : Math.floor(rand(0, COLS * ROWS))); }
+
+    w.rivals.forEach(r => stepRival(r, dt, zone));
+    if (world !== w || battle) return;
+    if (w.chief) { const c = w.chief; c.face = m.x > c.x ? 1 : -1; if (c.wait > 0) c.wait -= dt; else if (dist(c, m) < 78) { c.wait = 3; askChief(); } }
+
+    /* now and then a rival sneaks over to steal from you */
+    w.sneakIn -= dt;
+    if (w.sneakIn < 0) { w.sneakIn = rand(20, 30) - w.i; startSneak(); }
+    w.rings = w.rings.filter(r => (r.t += dt) < 1);
+    const v = view(); w.cam.x += (clampCam(m.x, v.w, WW) - w.cam.x) * Math.min(1, dt * 7); w.cam.y += (clampCam(m.y - 30, v.h, WH) - w.cam.y) * Math.min(1, dt * 7);
+    const ms = markState(); $('mark-btn').classList.toggle('ready', ms.ok);
+  }
+  function finishMark() {
+    const w = world, z = w.mark.z, o = w.owner[z]; w.mark = null; w.owner[z] = 1; snd.mark(); const c = zc(z); w.rings.push({ x: c.x, y: c.y, t: 0, text: 'Yours!', big: true });
+    toast(`Your ${w.an.name.toLowerCase()} ${section(w.sec).mark}. This land is yours!`, 1800); if (o > 1) checkGone(o); checkGoals();
+  }
+  function checkGone(id) { const w = world, r = w.rivals.find(q => q.id === id); if (r && !w.owner.includes(id)) { w.rivals = w.rivals.filter(q => q !== r); alertMsg(`The ${low(r.an)} has no land left. It moved away!`); } }
+  function moveTo(r, p, sp, dt) { const x = p.x - r.x, y = p.y - r.y, l = Math.hypot(x, y); if (l < 8) { r.walk *= .8; return true; } r.x += x / l * Math.min(sp * dt, l); r.y += y / l * Math.min(sp * dt, l); if (Math.abs(x) > 4) r.face = x > 0 ? 1 : -1; r.walk += (1 - r.walk) * Math.min(1, dt * 10); return false; }
+  function homePoint(r) { const zs = world.owner.map((o, z) => o === r.id ? z : -1).filter(z => z >= 0); const c = zc(zs.length ? choice(zs) : r.home); return { x: c.x + rand(-90, 90), y: c.y + rand(-55, 85) }; }
+  function stepRival(r, dt, zone) {
+    const w = world, m = w.me, near = dist(r, m), inHis = w.owner[zone] === r.id; r.t += dt; if (r.bang > 0) r.bang -= dt * .7;
+    const touch = near < 62 && w.grace <= 0;
+    if (r.mode === 'wander') {
+      if (!r.goal || moveTo(r, r.goal, 62, dt)) { if (!r.goal || r.t > r.rest) { r.goal = homePoint(r); r.t = 0; r.rest = rand(1.5, 5); } }
+      if (inHis && near < 520 && w.grace <= 0) { r.mode = 'chase'; r.t = 0; r.mad = 0; r.bang = 1; snd.alert(); alertMsg(`${a_an(low(r.an))[0].toUpperCase() + a_an(low(r.an)).slice(1)} sees you on its land!`, 2200); }
+    } else if (r.mode === 'chase') {
+      moveTo(r, m, 150 + w.i * 9 + r.an.stats[1] * 9, dt);
+      if (inHis) r.out = 0; else r.out = (r.out || 0) + dt;
+      if (touch) return startBattle(r, false);
+      if (r.out > 1 + (r.mad || 0) || w.grace > 0) { r.mode = 'wander'; r.goal = null; r.out = 0; r.mad = 0; }
+    } else if (r.mode === 'sneak') {
+      if (touch) return startBattle(r, true);
+      if (w.owner[r.zone] !== 1) { r.mode = 'wander'; r.goal = null; return; }
+      const c = zc(r.zone); if (moveTo(r, { x: c.x, y: c.y + 26 }, 92 + w.i * 6, dt)) { r.mode = 'steal'; r.t = 0; snd.alert(); alertMsg(`${a_an(low(r.an))[0].toUpperCase() + a_an(low(r.an)).slice(1)} is stealing from you! Run over and stop it!`, 5000); }
+    } else if (r.mode === 'steal') {
+      r.walk *= .9; if (touch) return startBattle(r, true);
+      if (r.t > 8) { takeFromMe(r, r.zone); r.mode = 'wander'; r.goal = homePoint(r); r.t = 0; r.rest = 1; checkGoals(); }
+    } else if (r.mode === 'flee') { if (r.goal) moveTo(r, r.goal, 210, dt); if (r.t > 14) { r.mode = 'wander'; r.goal = null; } }
+  }
+  /* a rival takes what ITS kind likes to steal: food, or land too */
+  function takeFromMe(r, z) {
+    const w = world, name = low(r.an); let land = r.an.steals.land && w.owner[z] === 1 && z !== DEN;
+    if (land && w.stash > 0 && Math.random() < .5) land = false;
+    if (land) { w.owner[z] = r.id; const m = `The ${name} took a piece of your land!`; alertMsg(m); return m; }
+    if (w.stash > 0) { w.stash--; const m = `The ${name} took 1 ${w.an.steals.food[0]} from you!`; alertMsg(m); return m; }
+    const m = `The ${name} found nothing to take.`; alertMsg(m); return m;
+  }
+  function startSneak() {
+    const w = world, mine = w.owner.map((o, z) => o === 1 && z !== DEN ? z : -1).filter(z => z >= 0), rs = w.rivals.filter(r => r.mode === 'wander');
+    if (mine.length < 2 || !rs.length || w.rivals.some(r => r.mode === 'sneak' || r.mode === 'steal')) return;
+    const r = choice(rs); r.mode = 'sneak'; r.zone = mine.sort((a, b) => dist(zc(a), r) - dist(zc(b), r))[0];
+    alertMsg(`Watch out! ${a_an(low(r.an))[0].toUpperCase() + a_an(low(r.an)).slice(1)} is sneaking to your land!`); snd.alert();
+  }
+  function askChief() {
+    const c = world.chief; snd.scare();
+    modal(`<h2>The chief of ${world.place.name}</h2><canvas data-an="${c.an.id}" data-crown="1"></canvas><p>This ${low(c.an)} is strong. Watch what it is getting ready to do, and dodge the big moves!</p><div class="row"><button class="oval go big">Battle</button><button class="oval no">Not yet</button></div>`, r => {
+      on(r, '.go', () => { closeModal(); startBattle(c, false, true); }); on(r, '.no', closeModal);
+    });
+  }
+
+  /* ---- drawing the world ---- */
+  const cvR = $('roam-canvas');
+  function view() { const w = cvR.clientWidth || innerWidth, h = cvR.clientHeight || innerHeight, s = clamp(Math.min(w / 780, h / 560), .62, 1.5); return { s, w: w / s, h: h / s }; }
+  const clampCam = (v, size, max) => size >= max ? max / 2 : clamp(v, size / 2, max - size / 2);
+  const sprites = {};
+  function decoSprite(kind, seed) {
+    const k = kind + seed; if (!sprites[k]) { const cv = document.createElement('canvas'); cv.width = 200; cv.height = 210; const c = cv.getContext('2d'); c.scale(2, 2); c.translate(50, 92); c.fillStyle = 'rgba(40,40,60,.13)'; c.beginPath(); c.ellipse(0, 1, 20, 4.5, 0, 0, 7); c.fill(); Art.deco(c, kind, seed); sprites[k] = cv; } return sprites[k];
+  }
+  function drawFlag(c, z, o) {
+    const p = zc(z), col = o === 1 ? MINE : RIVAL_COL[o]; c.save(); c.translate(p.x, p.y); c.lineWidth = 3.4; c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = Art.PENCIL;
+    c.fillStyle = 'rgba(40,40,60,.14)'; c.beginPath(); c.ellipse(0, 1, 12, 4, 0, 0, 7); c.fill();
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -52); c.stroke(); c.fillStyle = col; const wv = Math.sin(world.t * 3 + z) * 2.4; c.beginPath(); c.moveTo(0, -52); c.quadraticCurveTo(17, -58 + wv, 36, -48 + wv); c.quadraticCurveTo(33, -38, 36, -27 + wv); c.quadraticCurveTo(17, -35 + wv, 0, -28); c.closePath(); c.fill(); c.stroke();
+    /* a paw print on it */
+    c.fillStyle = '#fff'; [[17, -36, 5.4, 4.6], [10, -43, 2.4, 2.8], [15, -46.5, 2.4, 2.9], [20.5, -46, 2.4, 2.9], [25, -41.5, 2.3, 2.7]].forEach(q => { c.beginPath(); c.ellipse(q[0], q[1] + wv * .6, q[2], q[3], 0, 0, 7); c.fill(); });
+    c.restore();
+  }
+  function put(c, an, e, scale, o) {
+    c.save(); c.translate(e.x, e.y); c.fillStyle = 'rgba(40,40,60,.16)'; c.beginPath(); c.ellipse(0, 0, 40 * scale, 8 * scale, 0, 0, 7); c.fill(); c.scale(e.face * scale, scale); Art.animal(c, an, o); c.restore();
+  }
+  const label = (c, t, x, y, size, col, bg) => { c.font = `${size}px 'Patrick Hand', sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; if (bg) { const w = c.measureText(t).width + 16; c.fillStyle = bg; c.beginPath(); c.roundRect ? c.roundRect(x - w / 2, y - size * .7, w, size * 1.35, 9) : c.rect(x - w / 2, y - size * .7, w, size * 1.35); c.fill(); } c.fillStyle = col; c.fillText(t, x, y); };
+
+  function drawWorld() {
+    const w = world, { c, w: pw, h: ph } = fit(cvR), v = view(); c.clearRect(0, 0, pw, ph); c.fillStyle = w.place.patch; c.fillRect(0, 0, pw, ph);
+    c.save(); c.translate(pw / 2, ph / 2); c.scale(v.s, v.s); c.translate(-w.cam.x, -w.cam.y);
+    const x0 = w.cam.x - v.w / 2 - 80, x1 = x0 + v.w + 160, y0 = w.cam.y - v.h / 2 - 40, y1 = y0 + v.h + 170;
+    c.drawImage(w.ground, 0, 0);
+    /* land colours + borders */
+    const ms = markState();
+    w.owner.forEach((o, z) => { if (!o) return; const zx = z % COLS * ZW, zy = Math.floor(z / COLS) * ZH; c.fillStyle = TINT[o]; c.globalAlpha = .74; c.fillRect(zx, zy, ZW, ZH); });
+    c.globalAlpha = 1; c.lineCap = 'round';
+    c.setLineDash([2, 13]); c.lineWidth = 3; c.strokeStyle = 'rgba(58,56,66,.32)'; c.beginPath(); for (let x = 1; x < COLS; x++) { c.moveTo(x * ZW, 0); c.lineTo(x * ZW, WH); } for (let y = 1; y < ROWS; y++) { c.moveTo(0, y * ZH); c.lineTo(WW, y * ZH); } c.stroke();
+    c.setLineDash([18, 12]); c.lineWidth = 6;
+    w.owner.forEach((o, z) => {
+      if (!o) return; const zx = z % COLS * ZW, zy = Math.floor(z / COLS) * ZH, i = 4, cx = z % COLS, cy = Math.floor(z / COLS); c.strokeStyle = o === 1 ? MINE : RIVAL_COL[o]; c.beginPath();
+      if (!cx || w.owner[z - 1] !== o) { c.moveTo(zx + i, zy + i); c.lineTo(zx + i, zy + ZH - i); } if (cx === COLS - 1 || w.owner[z + 1] !== o) { c.moveTo(zx + ZW - i, zy + i); c.lineTo(zx + ZW - i, zy + ZH - i); }
+      if (!cy || w.owner[z - COLS] !== o) { c.moveTo(zx + i, zy + i); c.lineTo(zx + ZW - i, zy + i); } if (cy === ROWS - 1 || w.owner[z + COLS] !== o) { c.moveTo(zx + i, zy + ZH - i); c.lineTo(zx + ZW - i, zy + ZH - i); } c.stroke();
+    });
+    c.setLineDash([]);
+    if (ms.ok) { const zx = ms.z % COLS * ZW, zy = Math.floor(ms.z / COLS) * ZH; c.fillStyle = '#fff'; c.globalAlpha = .16 + .1 * Math.sin(w.t * 5); c.fillRect(zx, zy, ZW, ZH); c.globalAlpha = 1; }
+
+    /* everything that stands up, back to front */
+    const L = [], tags = []; const seen = (x, y) => x > x0 && x < x1 && y > y0 && y < y1;
+    w.decos.forEach(d => { if (seen(d.x, d.y)) L.push([d.y, () => c.drawImage(decoSprite(d.kind, d.seed), d.x - 50, d.y - 92, 100, 105)]); });
+    w.owner.forEach((o, z) => { const p = zc(z); if (o && seen(p.x, p.y)) L.push([p.y, () => drawFlag(c, z, o)]); });
+    w.items.forEach(it => { if (seen(it.x, it.y)) L.push([it.y, () => { const b = calm ? 0 : Math.sin(w.t * 3 + it.x) * 3; c.fillStyle = 'rgba(40,40,60,.16)'; c.beginPath(); c.ellipse(it.x, it.y + 3, 15, 4.5, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.88)'; c.beginPath(); c.arc(it.x, it.y - 18 + b, 20, 0, 7); c.fill(); c.strokeStyle = Art.PENCIL; c.lineWidth = 2; c.stroke(); c.font = '25px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000'; c.fillText(w.an.steals.food[0], it.x, it.y - 16 + b); }]); });
+    w.rivals.forEach(r => { if (seen(r.x, r.y)) { L.push([r.y, () => {
+      put(c, r.an, r, .92, { t: w.t + r.id, walk: r.walk, hurt: r.mode === 'flee' });    }]); tags.push(() => {
+      label(c, r.an.name, r.x, r.y + 19, 19, '#fff', RIVAL_COL[r.id]);
+      if (r.mode === 'chase' || r.mode === 'sneak') label(c, '!', r.x, r.y - 122, 42, '#c93350', 'rgba(255,255,255,.92)');
+      if (r.mode === 'steal') { c.lineWidth = 9; c.strokeStyle = '#fff'; c.beginPath(); c.arc(r.x, r.y - 128, 17, 0, 7); c.stroke(); c.strokeStyle = '#c93350'; c.beginPath(); c.arc(r.x, r.y - 128, 17, -1.57, -1.57 + 6.28 * r.t / 8); c.stroke(); }
+    }); } });
+    if (w.chief && seen(w.chief.x, w.chief.y)) L.push([w.chief.y, () => put(c, w.chief.an, w.chief, 1.5, { t: w.t, crown: true })]);
+    [[13, .62], [26, .62]].forEach((q, k) => { const p = w.trail[Math.min(q[0], w.trail.length - 1)]; if (p) L.push([p.y - .5, () => put(c, w.an, { x: p.x + (k ? -34 : 30) * (w.me.walk < .3 ? 1 : .4), y: p.y + (k ? 8 : -12), face: p.face }, q[1], { t: w.t + k + 3, walk: w.me.walk })]); });
+    L.push([w.me.y, () => { put(c, w.an, w.me, 1.02, { t: w.t, walk: w.me.walk, mouth: w.mark ? .6 : 0 }); if (w.mark) { c.lineWidth = 9; c.strokeStyle = '#fff'; c.beginPath(); c.arc(w.me.x, w.me.y - 128, 17, 0, 7); c.stroke(); c.strokeStyle = MINE; c.beginPath(); c.arc(w.me.x, w.me.y - 128, 17, -1.57, -1.57 + 6.28 * w.mark.t); c.stroke(); } }]);
+    L.sort((a, b) => a[0] - b[0]).forEach(q => q[1]()); tags.forEach(f => f());
+    w.rings.forEach(r => { c.globalAlpha = 1 - r.t; if (r.big) { c.strokeStyle = MINE; c.lineWidth = 8; c.beginPath(); c.arc(r.x, r.y, 40 + r.t * 130, 0, 7); c.stroke(); } label(c, r.text, r.x, r.y - 50 - r.t * 46, r.big ? 40 : 32, '#fff', MINE); c.globalAlpha = 1; });
+    c.restore();
+    /* arrows on the edge of the screen for things you can't see */
+    const point = (e, col, txt) => {
+      const sx = (e.x - w.cam.x) * v.s + pw / 2, sy = (e.y - 40 - w.cam.y) * v.s + ph / 2; if (sx > 20 && sx < pw - 20 && sy > 20 && sy < ph - 20) return;
+      const an = Math.atan2(sy - ph / 2, sx - pw / 2), x = clamp(sx, 46, pw - 46), y = clamp(sy, 190, ph - 210 < 200 ? ph - 60 : ph - 210); c.save(); c.translate(x, y); c.fillStyle = col; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 21, 0, 7); c.fill(); c.stroke(); c.rotate(an); c.beginPath(); c.moveTo(25, -9); c.lineTo(38, 0); c.lineTo(25, 9); c.closePath(); c.fill(); c.stroke(); c.rotate(-an); c.font = '22px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(txt, 0, 1); c.restore();
+    };
+    if (w.chief) point(w.chief, '#c98a14', '👑'); w.rivals.forEach(r => { if (r.mode === 'sneak' || r.mode === 'steal') point(r, '#c93350', '!'); });
+    drawMini();
+  }
+  function drawMini() {
+    const w = world, cv = $('mini'), c = cv.getContext('2d'), W = cv.width, H = cv.height, sx = W / WW, sy = H / WH; c.fillStyle = w.place.ground; c.fillRect(0, 0, W, H);
+    w.owner.forEach((o, z) => { if (!o) return; c.fillStyle = o === 1 ? MINE : RIVAL_COL[o]; c.globalAlpha = .8; c.fillRect(z % COLS * W / COLS + 1, Math.floor(z / COLS) * H / ROWS + 1, W / COLS - 2, H / ROWS - 2); }); c.globalAlpha = 1;
+    const dot = (e, r, f) => { c.fillStyle = f; c.strokeStyle = Art.PENCIL; c.lineWidth = 2; c.beginPath(); c.arc(e.x * sx, e.y * sy, r, 0, 7); c.fill(); c.stroke(); };
+    w.rivals.forEach(r => { const bad = r.mode === 'sneak' || r.mode === 'steal'; dot(r, bad ? 5 + Math.sin(w.t * 10) : 4, bad ? '#ffd766' : RIVAL_COL[r.id]); }); if (w.chief) dot(w.chief, 6, '#ffd766'); dot(w.me, 5.5, '#fff');
+  }
+
+  /* =======================================================================  controls  */
+  const KEYMAP = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right', W: 'up', S: 'down', A: 'left', D: 'right' };
+  addEventListener('keydown', e => {
+    if (brainOpen()) return brainKey(e);
+    if (modalOpen()) { if (e.key === 'Escape' && $('modal-sheet').querySelector('.no, [data-a=back]')) closeModal(); return; }
+    if (e.target.tagName === 'INPUT') return;
+    if (screen === 'roam') { if (KEYMAP[e.key]) { keys.add(KEYMAP[e.key]); e.preventDefault(); } else if (e.key === ' ' || e.key === 'm') { e.preventDefault(); pressMark(); } }
+    else if (screen === 'battle' && /^[1-5]$/.test(e.key)) { const b = $('battle-moves').children[+e.key - 1]; if (b && !b.disabled) b.click(); }
+  });
+  addEventListener('keyup', e => { if (KEYMAP[e.key]) keys.delete(KEYMAP[e.key]); });
+  addEventListener('blur', () => { keys.clear(); finger = null; });
+  const pad = $('dpad');
+  function padMove(e) {
+    const r = pad.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;['up', 'down', 'left', 'right'].forEach(k => keys.delete(k));
+    if (Math.hypot(x, y) > .08) { if (Math.abs(x) > Math.abs(y) * .45) keys.add(x > 0 ? 'right' : 'left'); if (Math.abs(y) > Math.abs(x) * .45) keys.add(y > 0 ? 'down' : 'up'); }
+    pad.querySelectorAll('.tri').forEach(t => t.classList.toggle('on', keys.has(t.dataset.d)));
+  }
+  pad.addEventListener('pointerdown', e => { e.preventDefault(); pad.setPointerCapture(e.pointerId); padMove(e); });
+  pad.addEventListener('pointermove', e => { if (pad.hasPointerCapture(e.pointerId)) padMove(e); });
+  ['pointerup', 'pointercancel'].forEach(n => pad.addEventListener(n, () => { ['up', 'down', 'left', 'right'].forEach(k => keys.delete(k)); pad.querySelectorAll('.tri').forEach(t => t.classList.remove('on')); }));
+  /* or just touch the ground and hold: your animal walks to your finger */
+  const toWorld = e => { const v = view(), r = cvR.getBoundingClientRect(); return { x: (e.clientX - r.left - r.width / 2) / v.s + world.cam.x, y: (e.clientY - r.top - r.height / 2) / v.s + world.cam.y }; };
+  let fingerEv = null;
+  cvR.addEventListener('pointerdown', e => { if (!world) return; e.preventDefault(); cvR.setPointerCapture(e.pointerId); fingerEv = e; finger = toWorld(e); });
+  cvR.addEventListener('pointermove', e => { if (fingerEv && world) { fingerEv = e; finger = toWorld(e); } });
+  ['pointerup', 'pointercancel'].forEach(n => cvR.addEventListener(n, () => { finger = fingerEv = null; }));
+
+  /* =======================================================================  page 4: battle  */
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  function startBattle(r, defending, chief) {
+    keys.clear(); finger = fingerEv = null; world.mark = null;
+    const b = Battle.create(world.an, r.an, world.i + 1, !!chief);
+    battle = { b, r, chief: !!chief, defending, busy: false, t: 0, fx: [], me: { dx: 0, hurt: 0, mouth: 0 }, foe: { dx: 0, hurt: 0, mouth: 0 }, shown: { me: b.me.hp, foe: b.foe.hp }, decos: [-.44, -.3, .28, .45].map((x, k) => ({ x, kind: world.place.deco[k], seed: k })) };
+    show('battle'); snd.alert(); $('battle-log').textContent = chief ? `The chief ${low(r.an)} wants to battle!` : defending ? `You caught the ${low(r.an)} stealing!` : `The ${low(r.an)} wants you off its land!`; drawBattleUI();
+  }
+  function drawBattleUI() {
+    const B = battle, b = B.b, me = b.me, foe = b.foe;
+    const bar = (f, hp, title, st) => { const p = 100 * hp / f.max; return `<b>${title}</b><div class="bar" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="${f.max}" aria-valuenow="${hp}"><i class="${p < 26 ? 'low' : p < 55 ? 'mid' : ''}" style="width:${p}%"></i></div><div class="st">${st}</div>`; };
+    const st = (f, foeSide) => [f.wobbly && 'Wobbly! Hit it now!', f.shaky && 'Shaky', f.held && 'Can\'t use big moves', f.guard && 'Shield up'].filter(Boolean).join(', ') || `${Math.ceil(f.hp)} health`;
+    const upd = (id, f, hp, title, s) => { const e = $(id), i = e.querySelector('i'); if (!i || e.dataset.t !== title) { e.innerHTML = bar(f, hp, title, s); e.dataset.t = title; return; } const p = 100 * hp / f.max; i.style.width = p + '%'; i.className = p < 26 ? 'low' : p < 55 ? 'mid' : ''; e.querySelector('.bar').setAttribute('aria-valuenow', hp); e.querySelector('.st').textContent = s; };
+    upd('hp-me', me, B.shown.me, 'Your ' + me.an.name, st(me)); upd('hp-foe', foe, B.shown.foe, (B.chief ? 'Chief ' : '') + foe.an.name, st(foe));
+    const n = $('battle-next');
+    if (B.busy || b.over) { n.style.visibility = 'hidden'; } else { n.style.visibility = 'visible'; const m = b.next.move; const stop = foe.held && b.next.big; n.className = b.next.big && !stop ? 'big' : ''; n.textContent = stop ? `It is stuck! It can't use ${m.name}.` : b.next.big ? `Look out! It is getting ready for a big ${m.name}!` : `It is getting ready for ${m.name}.`; }
+    const off = B.busy || b.over ? 'disabled' : '';
+    $('battle-moves').innerHTML = me.an.moves.map((m, i) => `<button class="oval" data-a="${i}" ${off || ((m.kind === 'heal' && me.heals < 1) || (me.held && Battle.tooBig(m)) ? 'disabled' : '')}>${m.name}<small>${me.held && Battle.tooBig(m) ? 'Stuck for one turn' : m.kind === 'heal' ? `${Battle.KINDS.heal.tip} (${me.heals} left)` : Battle.KINDS[m.kind].tip}</small></button>`).join('') +
+      `<button class="oval team" data-a="team" ${off || (Battle.canTeam(b) ? '' : 'disabled')}>Team up<small>${Battle.canTeam(b) ? 'Ready! Everyone helps!' : `Ready in ${Math.min(Battle.TEAM_CHARGE, Battle.TEAM_CHARGE - b.team)}`}</small></button>` +
+      `<button class="oval dodge" data-a="dodge" ${off || (Battle.canDodge(b) ? '' : 'disabled')}>Dodge<small>${Battle.canDodge(b) ? 'Get out of the way' : 'Catching your breath'}</small></button>`;
+  }
+  $('battle-moves').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled && battle && !battle.busy) takeTurn(b.dataset.a.length === 1 ? +b.dataset.a : b.dataset.a); });
+
+  async function takeTurn(a) {
+    const B = battle, b = B.b; B.busy = true; const ev = Battle.act(b, a); drawBattleUI();
+    const you = 'Your ' + low(b.me.an), it = 'The ' + low(b.foe.an), log = t => { $('battle-log').textContent = t; };
+    for (const e of ev) {
+      if (battle !== B) return;
+      const mine = e.side === 'me', who = mine ? you : it, A = mine ? B.me : B.foe, D = mine ? B.foe : B.me, dk = mine ? 'foe' : 'me';
+      if (e.type === 'ready') { log(`${you} gets ready to dodge…`); A.duck = B.t; await wait(420); }
+      else if (e.type === 'hit') {
+        const team = e.move.kind === 'team'; log(team ? `Your ${section(world.sec).group} jumps in together!` : `${who} uses ${e.move.name}!`); A.act = { t: B.t, kind: e.move.kind }; await wait(330); if (battle !== B) return;
+        B.shown[dk] = Math.max(0, B.shown[dk] - e.amount); D.hurt = B.t; B.fx.push({ kind: e.move.kind, side: dk, t: B.t }); B.fx.push({ kind: 'num', side: dk, t: B.t, text: '-' + e.amount, crit: e.crit }); (e.move.kind === 'scare' ? snd.scare : snd.hit)(); if (e.blocked) log('The shield blocked most of it!'); else if (e.crit) log(mine ? 'Super hit! It was wobbly!' : 'Ouch, a super hit!'); drawBattleUI(); await wait(820);
+      } else if (e.type === 'miss') { log(`${who} uses ${e.move.name}, but it misses!`); A.act = { t: B.t, kind: e.move.kind }; await wait(300); D.duck = B.t; snd.miss(); B.fx.push({ kind: 'num', side: dk, t: B.t, text: 'Miss!' }); await wait(800); }
+      else if (e.type === 'dodged') { log(`${it} uses ${e.move.name}. You dodge it!${e.big ? ' Now it is wobbly!' : ''}`); B.foe.act = { t: B.t, kind: e.move.kind }; await wait(260); B.me.duck = B.t; snd.dodge(); B.fx.push({ kind: 'num', side: 'me', t: B.t, text: 'Dodge!' }); drawBattleUI(); await wait(950); }
+      else if (e.type === 'stopped') { log(`${it} is stuck and can't use ${e.move.name}!`); B.fx.push({ kind: 'num', side: 'foe', t: B.t, text: 'Stuck!' }); await wait(950); }
+      else if (e.type === 'heal') { log(`${who} uses ${e.move.name} and feels better!`); B.shown[mine ? 'me' : 'foe'] += e.amount; B.fx.push({ kind: 'heal', side: mine ? 'me' : 'foe', t: B.t }); B.fx.push({ kind: 'num', side: mine ? 'me' : 'foe', t: B.t, text: '+' + e.amount, good: true }); snd.heal(); drawBattleUI(); await wait(900); }
+      else if (e.type === 'end') { B.over = e.win; await wait(500); if (battle !== B) return; e.win ? won(B) : lost(B); return; }
+    }
+    if (battle !== B) return;
+    B.shown.me = b.me.hp; B.shown.foe = b.foe.hp; B.busy = false; drawBattleUI();
+  }
+
+  function backToWorld() { battle = null; world.grace = 3; show('roam'); checkGoals(); }
+  function won(B) {
+    snd.win(); const w = world, r = B.r, an = w.an, f = an.steals.food; B.busy = false;
+    if (B.chief) return winLevel();
+    w.wins++; r.mode = 'flee'; r.t = 0; r.goal = homePoint(r); r.bang = 0;
+    const theirs = w.owner.map((o, z) => o === r.id ? z : -1).filter(z => z >= 0), here = zoneAt(w.me.x, w.me.y);
+    const target = theirs.includes(here) && next2(here).some(n => w.owner[n] === 1) ? here : theirs.filter(z => next2(z).some(n => w.owner[n] === 1)).sort((a, b) => dist(zc(a), w.me) - dist(zc(b), w.me))[0];
+    const n = an.steals.land ? 2 : 3, food = () => { w.stash += n; closeModal(); snd.get(); backToWorld(); alertMsg(`You took ${n} ${f[0]}! Hurry, the ${low(r.an)} ran away. You can mark its land now!`, 5000); };
+    modal(`<h2>You win!</h2><canvas data-an="${an.id}"></canvas><p>The ${low(r.an)} runs away. What will your ${section(w.sec).group} ${B.defending ? 'take back' : 'steal'}?</p><div class="row"><button class="oval go f">${n} ${f[1]} ${f[0]}</button>${an.steals.land && target != null ? '<button class="oval go l">A piece of land</button>' : ''}</div>`, m => {
+      on(m, '.f', food); on(m, '.l', () => { w.owner[target] = 1; closeModal(); snd.mark(); const c = zc(target); backToWorld(); w.rings.push({ x: c.x, y: c.y, t: 0, text: 'Yours!', big: true }); alertMsg('You took a piece of its land!'); checkGone(r.id); });
+    });
+  }
+  function lost(B) {
+    snd.lose(); const w = world, r = B.r; B.busy = false; let msg = 'The chief is still here. Rest a little, then try again!';
+    if (!B.chief) { const mine = w.owner.map((o, z) => o === 1 && z !== DEN ? z : -1).filter(z => z >= 0).sort((a, b) => dist(zc(a), zc(r.home)) - dist(zc(b), zc(r.home))); msg = takeFromMe(r, mine.length ? mine[0] : DEN); r.mode = 'wander'; r.goal = homePoint(r); }
+    alertMsg('');
+    modal(`<h2>The ${low(r.an)} wins this one</h2><canvas data-an="${w.an.id}" data-hurt="1"></canvas><p>${msg}</p><p>Tip: when it gets ready for a big move, press Dodge. Then it is wobbly and your next hit is super strong.</p><div class="row"><button class="oval go">Back to my den</button></div>`, m => {
+      on(m, '.go', () => { closeModal(); const d = zc(DEN); w.me.x = d.x; w.me.y = d.y + 34; w.trail = []; w.cam.x = d.x; w.cam.y = d.y; if (w.chief) w.chief.wait = 1; backToWorld(); });
+    });
+  }
+  function winLevel() {
+    const w = world, sec = w.sec, i = w.i, s = section(sec), first = doneIn(sec) < i + 1; if (first) S.done[sec] = i + 1; save();
+    const nxt = PLACES[sec][i + 1];
+    modal(`<h2>${w.place.name} is yours!</h2><canvas data-an="${w.an.id}" data-crown="1"></canvas><p>${nxt ? `Your ${w.an.name} ${s.group} beat the chief. Next stop: ${nxt.name}.` : `You won all 6 places! Your ${w.an.name} ${s.group} rules the whole mountain. Try another section!`}</p><div class="row"><button class="oval go">${nxt ? 'Back to the mountain' : 'All the sections'}</button><button class="oval bk">Things about ${low(w.an)}s</button></div>`.replace(/Things about [^<]*/, 'Read about ' + low(w.an)), m => {
+      const out = () => { closeModal(); battle = null; world = null; }; on(m, '.go', () => { out(); nxt ? openMap(sec) : openHome(); }); on(m, '.bk', () => { const id = w.an.id; out(); openBook(id); });
+    });
+  }
+
+  const cvB = $('battle-canvas');
+  function drawBattle() {
+    const B = battle, w = world, { c, w: W, h: H } = fit(cvB), p = w.place, b = B.b, now = B.t, panel = $('battle-panel').offsetHeight, floor = Math.max(H * .42, H - panel - 12), hud = $('battle-hud').getBoundingClientRect().bottom + 6;
+    c.fillStyle = p.sky; c.fillRect(0, 0, W, H); const hz = hud + (floor - hud) * .5;
+    c.fillStyle = p.patch; c.beginPath(); c.moveTo(0, hz); for (let x = 0; x <= W + 40; x += 40) c.lineTo(x, hz + Math.sin(x * .011) * 12); c.lineTo(W, H); c.lineTo(0, H); c.fill(); c.lineWidth = 2.6; c.strokeStyle = 'rgba(58,56,66,.5)'; c.stroke();
+    c.fillStyle = p.ground; c.beginPath(); c.ellipse(W / 2, floor + H * .12, W * .75, H * .2, 0, 0, 7); c.fill(); const all = new Path2D(); all.rect(0, hz + 14, W, H - hz); Art.rub(c, [all], .25);
+    const sc = clamp(Math.min(W / 400, (floor - hud) / 118), .75, 2.5);
+    B.decos.forEach(d => { c.save(); c.translate(W / 2 + d.x * W, hz + 26 + (d.seed % 2) * 12); c.scale(sc * .62, sc * .62); Art.deco(c, d.kind, d.seed); c.restore(); });
+    const gap = Math.min(W * .25, sc * 122), X = { me: W / 2 - gap, foe: W / 2 + gap }, S1 = { me: sc, foe: sc * (B.chief ? 1.16 : .94) };
+    const pos = {};
+    ['foe', 'me'].forEach(k => {
+      const F = B[k], dir = k === 'me' ? 1 : -1, f = b[k]; let dx = 0, dy = 0, rot = 0, mouth = 0, al = 1;
+      if (F.act) { const q = (now - F.act.t) / .72; if (q < 1) { const go = Math.sin(Math.PI * clamp(q, 0, 1)), kd = F.act.kind; if (kd === 'scare') { dy = -go * 6; mouth = 1; } else if (kd !== 'heal') { dx = dir * go * gap * (kd === 'quick' ? .95 : 1.1); if (kd === 'leap' || kd === 'team') dy = -go * 62 * sc * .6; mouth = kd === 'strong' || kd === 'grab' ? 1 : .4; } } }
+      if (F.duck) { const q = (now - F.duck) / .6; if (q < 1) { dx -= dir * Math.sin(Math.PI * q) * 58 * sc * .6; dy -= Math.sin(Math.PI * q) * 26; } }
+      const hurt = F.hurt && now - F.hurt < .45; if (hurt) dx += Math.sin(now * 60) * 5; if (f.wobbly) rot = Math.sin(now * 6) * .07; if (B.over != null && ((k === 'me') !== B.over)) { rot = -.1; al = .9; }
+      pos[k] = { x: X[k] + dx, y: floor + dy };
+      if (k === 'me' && F.act && F.act.kind === 'team' && now - F.act.t < .8) [-52, -96].forEach((o, i) => { c.save(); c.translate(X.me + o * sc * .6 + dx * .92, floor + dy * .8 + (i ? 9 : -11)); c.scale(sc * .62, sc * .62); Art.animal(c, b.me.an, { t: now + i, walk: 1, mouth: .5 }); c.restore(); });
+      c.save(); c.globalAlpha = al; c.fillStyle = 'rgba(40,40,60,.17)'; c.beginPath(); c.ellipse(X[k] + dx, floor + 2, 44 * S1[k], 8 * S1[k], 0, 0, 7); c.fill(); c.translate(pos[k].x, pos[k].y); c.rotate(rot * dir); c.scale(dir * S1[k], S1[k]); Art.animal(c, f.an, { t: now, walk: F.act && now - F.act.t < .7 ? 1 : 0, mouth, hurt: hurt || (B.over != null && (k === 'me') !== B.over), crown: k === 'foe' && B.chief }); c.restore();
+      if (f.wobbly) for (let i = 0; i < 3; i++) { const a = now * 3 + i * 2.1; c.font = `${20 * sc * .7}px serif`; c.textAlign = 'center'; c.fillText('⭐', pos[k].x + dir * 24 * sc + Math.cos(a) * 26 * sc, pos[k].y - 88 * S1[k] + Math.sin(a) * 7 * sc); }
+      if (f.guard) { c.lineWidth = 4; c.strokeStyle = 'rgba(47,127,208,.75)'; c.fillStyle = 'rgba(159,208,232,.3)'; c.beginPath(); c.ellipse(pos[k].x, pos[k].y - 40 * S1[k], 66 * S1[k], 58 * S1[k], 0, 0, 7); c.fill(); c.stroke(); }
+    });
+    B.fx = B.fx.filter(e => now - e.t < 1.1);
+    B.fx.forEach(e => {
+      const q = now - e.t, x = X[e.side], y = floor - 48 * S1[e.side], dir = e.side === 'me' ? 1 : -1; c.save(); c.translate(x, y); c.lineCap = 'round';
+      if (e.kind === 'num') { c.globalAlpha = clamp(2.1 - q * 2, 0, 1); label(c, e.text, 0, -46 * sc - q * 34, (e.crit ? 50 : 38) * Math.min(1.2, sc), '#fff', e.good ? '#2d7a32' : /^-/.test(e.text) ? '#c93350' : '#3a3842'); }
+      else if (q < .5) {
+        const k = clamp(q / .2, 0, 1); c.globalAlpha = 1 - clamp((q - .25) / .25, 0, 1);
+        if (e.kind === 'quick' || e.kind === 'leap' || e.kind === 'team') { const n = e.kind === 'quick' ? 3 : 4;['#fff', '#c93350'].forEach((col, z) => { c.strokeStyle = col; c.lineWidth = (z ? 5 : 11) * sc * .6; for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * 17 * sc; c.beginPath(); c.moveTo(o - 15 * sc * dir, -34 * sc); c.quadraticCurveTo(o + 9 * sc, -4 * sc, o - 15 * sc * dir + 26 * sc * dir * k, -34 * sc + 64 * sc * k); c.stroke(); } }); }
+        else if (e.kind === 'strong') { const o = (1 - k) * 26 * sc; c.fillStyle = '#fff'; c.strokeStyle = Art.PENCIL; c.lineWidth = 3;[-1, 1].forEach(s => { for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(i * 13 * sc - 6.5 * sc, s * (24 * sc + o)); c.lineTo(i * 13 * sc + 6.5 * sc, s * (24 * sc + o)); c.lineTo(i * 13 * sc, s * (3 * sc + o)); c.closePath(); c.fill(); c.stroke(); } }); }
+        else if (e.kind === 'scare') { c.strokeStyle = '#e07a1f'; c.lineWidth = 6;[0, 1, 2].forEach(i => { c.beginPath(); c.arc(dir * 70 * sc, 0, (24 + i * 24 + q * 130) * sc, dir > 0 ? 2.5 : -.6, dir > 0 ? 3.8 : .6); c.stroke(); }); }
+        else if (e.kind === 'heal') { for (let i = 0; i < 5; i++) label(c, '+', (i - 2) * 20 * sc, -q * 80 * sc + (i % 2) * 20, 38 * sc * .7, '#2d7a32'); }
+        else { c.strokeStyle = '#2f7fd0'; c.lineWidth = 7 * sc * .6; for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(0, (i - 1) * 22 * sc, 46 * sc, 11 * sc, 0, 0, 6.28 * k); c.stroke(); } }
+      } c.restore();
+    });
+  }
+
+  /* =======================================================================  page 6: the book  */
+  let bookFrom = 'home';
+  function openBook(id) { if (screen !== 'book') bookFrom = screen; show('book'); id ? openSpread(id) : openIndex(); }
+  function openIndex() {
+    $('book-spread').hidden = true; const x = $('book-index'); x.hidden = false; window.scrollTo(0, 0);
+    x.innerHTML = `<h1>Things about animals</h1><div class="row"><button class="oval bk" style="margin:12px 0 18px">Close the book</button></div>` + SECTIONS.map(s => `<h2>${s.name}</h2><div class="idx">${inSection(s.id).map(a => `<button data-id="${a.id}"><canvas></canvas>${a.name}</button>`).join('')}</div>`).join('');
+    x.querySelectorAll('.idx button').forEach(b => { Art.portrait(b.firstChild, byId[b.dataset.id], { t: 1 }); b.addEventListener('click', () => { snd.tap(); openSpread(b.dataset.id); }); });
+    on(x, '.bk', () => { bookFrom === 'map' && S.sec ? openMap(S.sec) : openHome(); });
+  }
+  function openSpread(id) {
+    const a = byId[id], i = ANIMALS.indexOf(a), prev = ANIMALS[(i + ANIMALS.length - 1) % ANIMALS.length], next = ANIMALS[(i + 1) % ANIMALS.length], e = $('book-spread'), ph = a.photo;
+    $('book-index').hidden = true; e.hidden = false; window.scrollTo(0, 0);
+    e.innerHTML = `<h1>Things about the ${a.name}</h1><div class="pages">
+      <section><canvas id="bk-draw"></canvas><ul class="facts">${a.facts.map(f => `<li>${f}</li>`).join('')}</ul></section>
+      <section><dl><dt>Superpower</dt><dd>${a.power}</dd><dt>Home</dt><dd>${a.home}</dd><dt>Eats</dt><dd>${a.eats}</dd><dt>Size</dt><dd>${a.size}</dd><dt>In battle</dt><dd>${a.moves.map(m => m.name).join(', ')}</dd><dt>Steals</dt><dd>${stealText(a)} ${a.steals.food[0]}</dd></dl>
+      <div class="photo"><img alt="Photo of ${esc(a_an(a.name))}" src="${esc(ph[0])}" referrerpolicy="no-referrer"></div><p class="credit">Photo: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(ph[3])}" target="_blank" rel="noopener">${esc(ph[1])}</a>, ${esc(ph[2])}</p></section></div>
+      <div class="book-nav"><button class="oval small pv" aria-label="Page before: ${prev.name}">Back a page</button><button class="oval small ix">All animals</button><button class="oval small nx" aria-label="Next page: ${next.name}">Next page</button></div>`;
+    Art.portrait($('bk-draw'), a, { t: 1 });
+    const img = e.querySelector('.photo img'); img.addEventListener('error', () => { const box = img.parentNode; if (!box) return; box.classList.add('none'); box.innerHTML = '<canvas></canvas>'; Art.portrait(box.firstChild, a, { t: 2, mouth: .8, walk: 1 }); const cr = e.querySelector('.credit'); if (cr) cr.textContent = 'The photo needs the internet, so here is a drawing.'; });
+    on(e, '.pv', () => openSpread(prev.id)); on(e, '.nx', () => openSpread(next.id)); on(e, '.ix', openIndex);
+  }
+
+  /* =======================================================================  the brain break  */
+  let puzzle = null, tries = 0, typed = '', solvedNow = false;
+  const brainOpen = () => $('brain').classList.contains('active');
+  function newPuzzle() { puzzle = window.Puzzles.make(S.skill, S.recent); S.recent = [puzzle.maker].concat(S.recent).slice(0, 7); tries = 0; typed = ''; solvedNow = false; save(); }
+  function openBrain() { keys.clear(); finger = fingerEv = null; newPuzzle(); $('brain').classList.add('active'); drawBrain(); seq([523, 659, 784], .13, .2, 'sine', .05); if (document.activeElement) document.activeElement.blur(); }
+  function drawBrain(state) {
+    const p = puzzle, pad = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0'], how = `<ol>${p.how.map(h => `<li>${h}</li>`).join('')}</ol>`;
+    let note = '', right;
+    if (state === 'right') note = `<div class="note good"><h3>Yes, ${p.a}! Here is one way to think about it:</h3>${how}</div>`;
+    else if (state === 'show') note = `<div class="note"><h3>That was a tricky one. The answer is ${p.a}.</h3>${how}</div>`;
+    else if (tries) note = `<div class="note"><h3>Not yet. Here is a hint:</h3><p>${p.hint}</p></div>`;
+    if (state === 'right') right = `<div class="col"><button class="oval go big" data-a="play">Keep playing</button><button class="oval" data-a="stop">Stop for today</button></div>`;
+    else if (state === 'show') right = `<div class="col"><button class="oval go big" data-a="again">Try a new one</button></div>`;
+    else right = `<output id="ans" aria-label="Your answer">${typed || '?'}</output><div class="pad">${pad.map(k => `<button data-k="${k}"${k === 'del' ? ' aria-label="Erase"' : ''}>${k === 'del' ? '⌫' : k}</button>`).join('')}<button class="check" data-k="ok">Check</button></div>`;
+    $('brain-sheet').innerHTML = `<h2 id="brain-title">Brain break!</h2><p>${state === 'right' ? 'Your animals are ready when you are.' : 'You played for 5 minutes. Solve this to keep playing. Paper and pencil are great!'}</p><div class="brain-cols"><div><p class="q">${p.q}</p>${p.fig ? `<div class="fig">${p.fig}</div>` : ''}${note}</div><div>${right}</div></div>`;
+    const r = $('brain-sheet'); r.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => brainPress(b.dataset.k)));
+    on(r, '[data-a=play]', () => { $('brain').classList.remove('active'); touch(); if (battle && !battle.b.over && screen === 'battle') drawBattleUI(); });
+    on(r, '[data-a=stop]', () => { save(); location.href = '../'; });
+    on(r, '[data-a=again]', () => { newPuzzle(); drawBrain(); });
+    if (state === 'show' && note) r.querySelector('.note').scrollIntoView({ block: 'nearest' });
+  }
+  function brainPress(k) {
+    if (solvedNow) return;
+    if (k === 'del') typed = typed.slice(0, -1); else if (k === 'ok') return brainCheck(); else if (typed.length < 4) typed = (typed + k).replace(/^0+(?=\d)/, '');
+    const a = $('ans'); if (a) { a.textContent = typed || '?'; a.classList.remove('no'); } tone(520, .04, 'sine', .025);
+  }
+  function brainKey(e) {
+    if (e.key === 'Tab') return; if (/^\d$/.test(e.key)) { e.preventDefault(); brainPress(e.key); } else if (e.key === 'Backspace') { e.preventDefault(); brainPress('del'); }
+    else if (e.key === 'Enter' && $('ans') && !(document.activeElement && document.activeElement.dataset.k)) { e.preventDefault(); brainPress('ok'); }
+  }
+  function brainCheck() {
+    if (!typed || !$('ans')) return;
+    if (+typed === puzzle.a) {
+      solvedNow = true; S.solved++; S.skill = clamp(S.skill + (tries === 0 ? .7 : tries === 1 ? .1 : -.2), 0, 10); S.playMs = 0; save(); snd.right(); drawBrain('right'); return;
+    }
+    tries++; typed = ''; snd.wrong();
+    if (tries >= 3) { solvedNow = true; S.skill = clamp(S.skill - .8, 0, 10); save(); drawBrain('show'); }   // no luck by guessing: see how it works, then a new one
+    else { drawBrain(); $('ans').classList.add('no'); }
+  }
+
+  /* ---- the 5-minute clock. It is saved, so reloading the page does not reset it. ---- */
+  let lastTouch = Date.now(), lastSave = 0;
+  const touch = () => { lastTouch = Date.now(); };
+  ['pointerdown', 'keydown', 'pointermove', 'wheel'].forEach(n => addEventListener(n, touch, { passive: true }));
+  document.addEventListener('visibilitychange', () => { save(); keys.clear(); touch(); });
+  addEventListener('pagehide', save);
+  function clockTick(ms) {
+    if (!brainOpen() && !document.hidden && Date.now() - lastTouch < IDLE_MS) S.playMs += ms;
+    const left = Math.max(0, BREAK_MS - S.playMs), s = Math.ceil(left / 1000);
+    const txt = left <= 0 ? 'Brain break!' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if ($('clock-text').textContent !== txt) { $('clock-text').textContent = txt; $('clock-dial').style.setProperty('--p', 100 * S.playMs / BREAK_MS + '%'); $('clock').classList.toggle('soon', left < 30000); $('clock').setAttribute('aria-label', 'Time until brain break: ' + txt); }
+    if (Date.now() - lastSave > 4000) { lastSave = Date.now(); save(); }
+    if (left <= 0 && !brainOpen() && !(battle && battle.busy)) openBrain();
+  }
+
+  /* =======================================================================  the heartbeat  */
+  let prev = performance.now();
+  function frame(now) {
+    const ms = Math.min(250, now - prev); prev = now; clockTick(ms); const dt = Math.min(.05, ms / 1000);
+    if (screen === 'roam' && world && !battle) { if (fingerEv) finger = toWorld(fingerEv); if (!paused()) step(dt); if (screen === 'roam' && world) drawWorld(); }
+    else if (screen === 'battle' && battle) { battle.t += ms / 1000; drawBattle(); }
+    requestAnimationFrame(frame);
+  }
+  let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (screen === 'map') openMap(S.sec); }, 150); });
+
+  drawName(); openHome(); requestAnimationFrame(frame);
+  if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) window.AW = { get world() { return world; }, get battle() { return battle; }, get S() { return S; }, get puzzle() { return puzzle; }, startLevel, openMap, openBook, checkGoals };   // for testing at home only
+})();

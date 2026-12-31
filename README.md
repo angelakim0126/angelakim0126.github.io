@@ -9,6 +9,7 @@ Landing page for personal projects I've built with Claude for my kids:
 - 🦄 [Iris's Pi Quest](https://angelakim0126.github.io/pi-iris/) — for Iris
 - 🦁 [Lion King Math Quest](https://angelakim0126.github.io/lion-king-math/) — for Iris
 - ⌨️ [Isa's Typing Quest](https://angelakim0126.github.io/typing-quest/) — for Iris (touch-typing practice, starring her dragon Isa)
+- 🐾 [Animal World](https://angelakim0126.github.io/animal-world/) — for Iris (she designed it: explore, mark territory, battle, and a book of animal facts)
 - π [Pi Digits Challenge](https://angelakim0126.github.io/pi/) — for George
 - 🔴 [Iris's Secret Pokemon Quest](https://angelakim0126.github.io/pokemon-quest/) — for Iris (learn → quiz → battle, all 1025 Pokemon)
 
@@ -36,3 +37,22 @@ Pictures come from PokeAPI's official-artwork sprites, with hand-drawn SVG fallb
   Don't hand-edit it. Regenerate with `node pokemon-quest/fetch-dex.js`, which pulls
   stats, types, abilities, Pokedex text, learnsets and evolution lines from PokeAPI
   (responses are cached under the scratch dir, so re-runs are cheap).
+
+### Animal World
+
+Iris drew the design on one sheet of paper: a door from Isa's Mountain, a section with levels
+1 to 6, roaming among other animals, a battle screen, marking territories, and a book of
+"things about" the animals. Her rules: your pride stays the same while every level is a new
+place, and each animal has its own moves and its own things to steal.
+
+- `animals.js`: the 31 animals (facts, moves, what they steal, photo credits) and the 36 places.
+  To add an animal, add one entry here.
+- `art.js`: draws every animal and plant. `battle.js`: battle rules. `game.js`: everything else.
+- `math.js`: the brain break. Every 5 minutes of play, one puzzle in the style of AoPS / Beast
+  Academy level 3 has to be solved to keep playing. A wrong answer gives a hint; three wrong
+  answers show the solution and give a new puzzle. It gets harder or easier to match her.
+  To change how often it appears, edit `BREAK_MS` near the top of `game.js`.
+- Progress and the 5-minute clock are saved in the browser, so reloading does not skip the math.
+- Photos load from Wikimedia Commons, with the photographer credited on each page. Without
+  internet, the book shows the drawing instead.
+- Fonts (Andika, Patrick Hand) are under the SIL Open Font License; see `animal-world/fonts/`.

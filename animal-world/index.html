@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+  <title>Animal World</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🐾%3C/text%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/andika-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css?v=20261230a">
+</head>
+<body>
+
+<!-- Always on top: menu bubble on the left, brain-break clock, name on the right (Iris's page 2) -->
+<header id="top">
+  <button id="menu-btn" class="oval small" aria-label="Menu"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+  <div id="clock" role="timer"><span id="clock-dial"></span><span id="clock-text"></span></div>
+  <button id="name-btn" class="oval small name"></button>
+</header>
+
+<!-- ===================== HOME: pick a section ===================== -->
+<main id="screen-home" class="screen active">
+  <h1>Animal World</h1>
+  <p class="lead">Pick your animals. Explore, mark your land, and battle for it.</p>
+  <div id="section-grid"></div>
+  <button id="home-book" class="book-btn"><span class="book-ico" aria-hidden="true"></span>Things about animals</button>
+  <footer>
+    <p>Designed by Iris. Made by Mom.</p>
+    <p><a href="../">Back to Isa's Mountain</a></p>
+  </footer>
+</main>
+
+<!-- ===================== PICK YOUR ANIMAL ===================== -->
+<main id="screen-pick" class="screen">
+  <h1 id="pick-title"></h1>
+  <p class="lead" id="pick-lead"></p>
+  <div id="pick-grid"></div>
+</main>
+
+<!-- ===================== PAGE 2: levels 1 to 6 ===================== -->
+<main id="screen-map" class="screen">
+  <div id="map-wrap">
+    <div id="mountain"><canvas id="map-canvas"></canvas><div id="map-spots"></div></div>
+    <aside id="map-side">
+      <h1 id="map-section"></h1>
+      <canvas id="map-animal" width="230" height="170"></canvas>
+      <p id="map-who"></p>
+      <button id="map-change" class="oval">Change animal</button>
+      <button id="map-book" class="oval">Things about it</button>
+    </aside>
+  </div>
+</main>
+
+<!-- ===================== PAGES 3 + 5: explore, mark territories ===================== -->
+<main id="screen-roam" class="screen full">
+  <canvas id="roam-canvas" aria-label="The world. Use the arrow keys to walk."></canvas>
+  <div id="goals"></div>
+  <canvas id="mini" width="156" height="110" aria-hidden="true"></canvas>
+  <div id="alert" role="status"></div>
+  <button id="mark-btn" class="oval mark">Mark</button>
+  <div id="dpad" aria-label="Walk">
+    <svg viewBox="0 0 150 150" aria-hidden="true">
+      <path d="M54 6 Q75 -2 96 6 L97 53 L144 54 Q152 75 144 96 L97 97 L96 144 Q75 152 54 144 L53 97 L6 96 Q-2 75 6 54 L53 53 Z"/>
+      <path class="tri" data-d="up" d="M75 14 L90 38 L60 38 Z"/><path class="tri" data-d="down" d="M75 136 L90 112 L60 112 Z"/>
+      <path class="tri" data-d="left" d="M14 75 L38 60 L38 90 Z"/><path class="tri" data-d="right" d="M136 75 L112 60 L112 90 Z"/>
+    </svg>
+  </div>
+</main>
+
+<!-- ===================== PAGE 4: battle ===================== -->
+<main id="screen-battle" class="screen full">
+  <canvas id="battle-canvas"></canvas>
+  <div id="battle-hud">
+    <div class="hp" id="hp-me"></div>
+    <div class="hp" id="hp-foe"></div>
+  </div>
+  <div id="battle-panel">
+    <p id="battle-next"></p>
+    <p id="battle-log" role="status"></p>
+    <div id="battle-moves"></div>
+  </div>
+</main>
+
+<!-- ===================== PAGE 6: things about animals ===================== -->
+<main id="screen-book" class="screen">
+  <div id="book-index"></div>
+  <article id="book-spread" hidden></article>
+</main>
+
+<div id="modal" class="overlay" role="dialog" aria-modal="true"><div class="sheet" id="modal-sheet"></div></div>
+
+<!-- ===================== the brain break ===================== -->
+<div id="brain" class="overlay" role="dialog" aria-modal="true" aria-labelledby="brain-title"><div class="sheet brain" id="brain-sheet"></div></div>
+
+<div id="toast" role="status"></div>
+
+<script src="animals.js?v=20261230a"></script>
+<script src="art.js?v=20261230a"></script>
+<script src="math.js?v=20261230a"></script>
+<script src="battle.js?v=20261230a"></script>
+<script src="game.js?v=20261230a"></script>
+</body>
+</html>
