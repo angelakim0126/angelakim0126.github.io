@@ -184,7 +184,7 @@
   const COLS = 6, ROWS = 5, ZW = 300, ZH = 250, WW = COLS * ZW, WH = ROWS * ZH, DEN = 24;   // den = bottom-left zone
   const MINE = '#f0407f', RIVAL_COL = [null, null, '#6a45b5', '#20508f', '#b5491c'], TINT = [null, '#ffb0cd', '#cdb9f3', '#a5c6f0', '#f7bd98'];
   const GOAL_LAND = [8, 9, 10, 11, 12, 13], GOAL_FOOD = [4, 6, 7, 8, 9, 10], GOAL_WINS = [1, 2, 2, 3, 3, 4], GOAL_FINDS = [2, 2, 3, 3, 4, 4];
-  const CARRY = 4, FADE = [130, 120, 110, 100, 95, 90];
+  const CARRY = 4, FADE = [360, 340, 320, 300, 280, 260];
   const STONES = 14, MOON_AT = 45, MOON_LONG = 75;            // where the clans meet; seconds until the full moon; how long it stays      // food you can carry; seconds until a scent is gone
   const START = { 2: [0, 1, 6, 7, 2, 12], 3: [4, 5, 10, 11, 3, 9], 4: [22, 23, 28, 29, 17, 27] };       // which zones each rival starts with
   const zoneAt = (x, y) => clamp(Math.floor(y / ZH), 0, ROWS - 1) * COLS + clamp(Math.floor(x / ZW), 0, COLS - 1);
