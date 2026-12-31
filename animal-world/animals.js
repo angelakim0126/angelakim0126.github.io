@@ -26,7 +26,7 @@
     /* ---------------------------------------------------------------- cats */
     { id: 'housecat', sec: 'cats', name: 'House Cat', stats: [2, 4, 2],
       moves: [m('Scratch', 'quick'), m('Bite', 'strong'), m('Pounce', 'leap')],
-      steals: { food: ['🐟', 'fish'], land: true },
+      steals: { food: ['🐁', 'mice'], land: true },
       home: 'Homes and farms all over the world', eats: 'Mice, birds and cat food', size: 'About 10 pounds',
       power: 'Lands on its feet',
       facts: ['When a cat falls, it twists in the air so its feet point down.',

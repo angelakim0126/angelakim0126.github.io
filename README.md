@@ -51,6 +51,10 @@ place, and each animal has its own moves and its own things to steal.
   fog, discover special places, carry food home to camp, and mark borders with scent. Scent fades
   (`FADE` in `game.js`), so you go on patrol to renew it. Rival clans sneak in where it is weak
   and turn back where it is strong.
+- Hunting: prey hears you walking, so press Stalk to creep up and then Pounce (Shift key). Food that
+  grows is simply gathered. Wounds last after a battle; healing herbs and the medicine animal at
+  camp fix them. Once in every place the full moon rises, fighting stops, and the clans meet at the
+  Meeting Stones, where you can ask for secrets, show your strength, or make a friend.
 - `sound.js`: all music, animal voices and sound effects, made in the browser. No audio files.
 - `art.js`: draws every animal and plant. `battle.js`: battle rules. `game.js`: everything else.
 - `math.js`: the brain break. Every 5 minutes of play, one puzzle in the style of AoPS / Beast

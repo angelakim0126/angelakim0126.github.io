@@ -76,11 +76,12 @@
       birds:  { key: 65, bpm: 98, scale: MAJOR, lead: 'flute', arp: 'pluck', drum: 'soft' },
       pond:   { key: 60, bpm: 90, scale: MAJOR, lead: 'drop', arp: 'drop', drum: 'soft' }
     };
+    const NIGHT = { key: 57, bpm: 60, scale: DORIAN, lead: 'bell', arp: 'pluck', drum: 'none' };
     const SHIFT = [0, 2, -2, 3, -3, 5];
 
     /* writes one bar of music starting at time t; returns how long the bar is */
     function bar(kind, sec, lv, n, t) {
-      const st = STYLE[sec] || STYLE.cats, fight = kind !== 'explore', song = fight ? BATTLE : EXPLORE, sc = fight ? MINOR : st.scale;
+      const st = kind === 'moon' ? NIGHT : STYLE[sec] || STYLE.cats, fight = kind === 'battle' || kind === 'leader', song = fight ? BATTLE : EXPLORE, sc = fight ? MINOR : st.scale;
       const key = (fight ? 57 + (kind === 'leader' ? 3 : 0) : st.key) + SHIFT[lv || 0] * (fight ? .5 | 0 : 1), bpm = fight ? (kind === 'leader' ? 148 : 136) : st.bpm, e = 30 / bpm;
       const note = (deg, oct) => midi(key + sc[((deg % 7) + 7) % 7] + 12 * (Math.floor(deg / 7) + (oct || 0)));
       const b = n % song.ch.length, ch = song.ch[b], pass = Math.floor(n / song.ch.length), mel = song.mel[b];
@@ -149,6 +150,7 @@
       hit: t => { osc({ t, f: [[0, 190], [.16, 60]], v: [[0, 0], [.005, .6], [.2, 0]] }); noise({ t, v: [[0, .4], [.07, 0]], filter: ['lowpass', 1400, 1] }); }, scratch: t => { [0, .05, .1].forEach(d => noise({ t: t + d, v: [[0, 0], [.01, .34], [.08, 0]], filter: ['bandpass', [[0, 3400], [.08, 1500]], 1.2] })); osc({ t, f: [[0, 170], [.12, 70]], v: [[0, 0], [.005, .4], [.15, 0]] }); },
       bite: t => { [0, .1].forEach(d => noise({ t: t + d, v: [[0, .5], [.045, 0]], filter: ['bandpass', 1000, 1] })); osc({ t: t + .1, f: [[0, 150], [.12, 60]], v: [[0, 0], [.005, .5], [.16, 0]] }); }, big: t => { osc({ t, f: [[0, 150], [.35, 38]], v: [[0, 0], [.006, .8], [.42, 0]] }); noise({ t, v: [[0, .5], [.22, 0]], filter: ['lowpass', 800, 1] }); },
       miss: t => noise({ t, v: [[0, 0], [.08, .3], [.24, 0]], filter: ['bandpass', [[0, 700], [.12, 2200], [.24, 600]], 1.4] }), dodge: t => { FX.miss(t); run(t + .1, [660, 990], .06, .12, .15, 'sine'); }, scare: t => [0, 1, 2].forEach(i => osc({ t: t + i * .1, type: 'triangle', f: [[0, 260 - i * 40], [.12, 200 - i * 40]], v: [[0, 0], [.01, .24], [.16, 0]] })),
+      pounce: t => { FX.miss(t); osc({ t: t + .22, f: [[0, 170], [.12, 70]], v: [[0, 0], [.005, .35], [.14, 0]] }); }, rustle: t => [0, .07, .15].forEach(d => noise({ t: t + d, v: [[0, 0], [.015, .16], [.07, 0]], filter: ['highpass', 2600, .7] })), herb: t => run(t, [784, 1175], .09, .3, .13, 'sine'), moon: t => run(t, [440, 554, 659, 880, 1109], .22, 1.3, .12, 'sine'),
       heal: t => run(t, [523, 659, 784, 1047], .08, .3, .15, 'sine'), win: t => run(t, [523, 659, 784, 1047, 1319], .12, .34, .22), lose: t => run(t, [392, 330, 262], .17, .34, .2), rank: t => { run(t, [523, 523, 659, 784], .13, .3, .2); run(t + .56, [1047, 1319, 1568], .02, 1, .13, 'sine'); },
       right: t => run(t, [659, 880, 1175], .09, .24, .2), wrong: t => run(t, [220, 196], .12, .2, .2, 'sine'), brain: t => run(t, [523, 659, 784], .16, .5, .16, 'sine'), step: t => noise({ t, v: [[0, 0], [.008, .05], [.05, 0]], filter: ['lowpass', 700, 1] })
     };
@@ -168,9 +170,9 @@
     if (!ctx || ctx.state !== 'running' || !now || !on.music || hushed) { if (ctx) nextBar = Math.max(nextBar, ctx.currentTime + .1); return; }
     const t = ctx.currentTime; if (nextBar < t) nextBar = t + .06;
     while (nextBar < t + .5) nextBar += E.bar(now.kind, now.sec, now.lv, barN++, nextBar);
-    if (now.kind === 'explore') {
+    if (now.kind === 'explore' || now.kind === 'moon') {
       if (t > nextBed - .3) { const d = 5 + Math.random() * 4; E.bed(WATER[now.sec] ? 'water' : 'wind', Math.max(t, nextBed - .3) + .05, d); nextBed = t + d - 1.4; }
-      if (t > nextBit) { (WATER[now.sec] ? x => { E.bubble(x); E.bubble(x + .12); } : now.sec === 'safari' || now.lv % 2 ? E.cricket : E.chirp)(t + .05); nextBit = t + 2.5 + Math.random() * 6; }
+      if (t > nextBit) { (WATER[now.sec] ? x => { E.bubble(x); E.bubble(x + .12); } : now.sec === 'safari' || now.lv % 2 ? E.cricket : E.chirp)(t + .05); if (now.kind === 'moon') E.cricket(t + .6); nextBit = t + 2.5 + Math.random() * 6; }
     }
   }
   const Snd = {

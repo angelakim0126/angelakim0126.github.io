@@ -27,7 +27,7 @@
 
   /* =======================================================================  save  */
   const KEY = 'animal_world_v1';
-  const blank = () => ({ name: '', muted: false, sec: null, animal: {}, done: {}, playMs: 0, skill: 2, solved: 0, recent: [], seenHelp: false, seenClan: false, music: true, clan: {} });
+  const blank = () => ({ name: '', muted: false, sec: null, animal: {}, done: {}, playMs: 0, skill: 2, solved: 0, recent: [], seenHelp: false, seenClan: false, seenMoon: false, music: true, clan: {} });
   let S = blank();
   try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
@@ -35,7 +35,7 @@
 
   /* =======================================================================  sound (see sound.js)  */
   const Snd = window.Snd, snd = {};
-  ['tap', 'get', 'drop', 'mark', 'renew', 'find', 'alert', 'hit', 'scratch', 'bite', 'big', 'miss', 'dodge', 'scare', 'heal', 'win', 'lose', 'rank', 'right', 'wrong', 'brain', 'step'].forEach(n => { snd[n] = () => Snd.play(n); });
+  ['tap', 'get', 'drop', 'mark', 'renew', 'find', 'alert', 'hit', 'scratch', 'bite', 'big', 'miss', 'dodge', 'scare', 'heal', 'win', 'lose', 'rank', 'right', 'wrong', 'brain', 'step', 'pounce', 'rustle', 'herb', 'moon'].forEach(n => { snd[n] = () => Snd.play(n); });
   Snd.set(S.music, !S.muted);
 
   /* =======================================================================  screens  */
@@ -184,13 +184,18 @@
   const COLS = 6, ROWS = 5, ZW = 300, ZH = 250, WW = COLS * ZW, WH = ROWS * ZH, DEN = 24;   // den = bottom-left zone
   const MINE = '#f0407f', RIVAL_COL = [null, null, '#6a45b5', '#20508f', '#b5491c'], TINT = [null, '#ffb0cd', '#cdb9f3', '#a5c6f0', '#f7bd98'];
   const GOAL_LAND = [8, 9, 10, 11, 12, 13], GOAL_FOOD = [4, 6, 7, 8, 9, 10], GOAL_WINS = [1, 2, 2, 3, 3, 4], GOAL_FINDS = [2, 2, 3, 3, 4, 4];
-  const CARRY = 4, FADE = [130, 120, 110, 100, 95, 90];      // food you can carry; seconds until a scent is gone
+  const CARRY = 4, FADE = [130, 120, 110, 100, 95, 90];
+  const STONES = 14, MOON_AT = 45, MOON_LONG = 75;            // where the clans meet; seconds until the full moon; how long it stays      // food you can carry; seconds until a scent is gone
   const START = { 2: [0, 1, 6, 7, 2, 12], 3: [4, 5, 10, 11, 3, 9], 4: [22, 23, 28, 29, 17, 27] };       // which zones each rival starts with
   const zoneAt = (x, y) => clamp(Math.floor(y / ZH), 0, ROWS - 1) * COLS + clamp(Math.floor(x / ZW), 0, COLS - 1);
   const zc = z => ({ x: (z % COLS + .5) * ZW, y: (Math.floor(z / COLS) + .5) * ZH });
   const next2 = z => { const x = z % COLS, y = Math.floor(z / COLS), r = []; if (x) r.push(z - 1); if (x < COLS - 1) r.push(z + 1); if (y) r.push(z - COLS); if (y < ROWS - 1) r.push(z + COLS); return r; };
   let world = null, battle = null;
   const keys = new Set(); let finger = null;
+
+  /* how you get each kind of food: some runs away, some swims in a little pool, and some just grows there */
+  const RUNS = { '🍖': '🐇', '🐁': '🐁', '🦗': '🦗', '🪰': '🪰', '🦑': '🦑', '🪱': '🪱', '🐌': '🐌' }, SWIMS = ['🐟', '🦞'], SLOW = ['🪱', '🐌'];
+  const foodWay = (f, water) => RUNS[f] || (water && SWIMS.includes(f)) ? 'run' : SWIMS.includes(f) ? 'pool' : 'grow';
 
   /* names for the special places on the map: a word plus what is really there */
   const LAND = { tree: 'Oak', maple: 'Maple', acacia: 'Acacia', palm: 'Palm', pine: 'Pine', snowpine: 'Snow Pine', bush: 'Thicket', berry: 'Berry Bush', flower: 'Flower', grass: 'Grass', reed: 'Reeds', fern: 'Fern', mushroom: 'Mushroom', rock: 'Rock', cactus: 'Cactus', bamboo: 'Bamboo', ice: 'Ice Cliff', hay: 'Haystack', lily: 'Lily Pad', crystal: 'Crystal', coral: 'Coral', kelp: 'Kelp', seaweed: 'Seaweed', shell: 'Shell', star: 'Starfish', barrel: 'Barrel', bubbles: 'Bubble Spring' };
@@ -200,12 +205,13 @@
   function introLevel(i) {
     if (!S.clan[S.sec]) return nameClan(S.sec, () => { openMap(S.sec); introLevel(i); });   // older saves have no clan name yet
     const p = PLACES[S.sec][i], an = byId[S.animal[S.sec]], chief = byId[p.chief], food = an.steals.food;
-    const help = !S.seenClan;
+    const help = !S.seenClan, fresh = !S.seenMoon;
     modal(`<h2>${p.name}</h2><canvas data-an="${p.chief}" data-crown="1"></canvas>
-      <ul><li>Mark <b>${GOAL_LAND[i]}</b> pieces of land for ${esc(clanOf(S.sec))}.</li><li>Bring <b>${GOAL_FOOD[i]}</b> ${food[1]} ${food[0]} home to camp.</li><li>Discover <b>${GOAL_FINDS[i]}</b> special places.</li><li>Win <b>${GOAL_WINS[i]}</b> ${GOAL_WINS[i] === 1 ? 'battle' : 'battles'}.</li><li>Then beat the leader, a big ${low(chief)}!</li></ul>
+      <ul><li>Mark <b>${GOAL_LAND[i]}</b> pieces of land for ${esc(clanOf(S.sec))}.</li><li>${foodWay(food[0], S.sec === 'ocean') === 'grow' ? 'Gather' : 'Hunt'} <b>${GOAL_FOOD[i]}</b> ${food[1]} ${food[0]} for camp.</li><li>Discover <b>${GOAL_FINDS[i]}</b> special places.</li><li>Win <b>${GOAL_WINS[i]}</b> ${GOAL_WINS[i] === 1 ? 'battle' : 'battles'}.</li><li>Then beat the leader, a big ${low(chief)}!</li></ul>
       ${help ? `<div class="tips"><p><b>Explore.</b> Fog covers land you have not visited.</p><p><b>Mark borders.</b> Your scent fades. Go on patrol and press Renew, or other clans will sneak in.</p><p><b>Smell other clans.</b> Cross their border and they will come to battle you.</p></div>` : ''}
+      ${fresh ? `<div class="tips new"><p><b>Hunt.</b> Prey can hear you. Press Stalk to creep up, then Pounce!</p><p><b>Heal.</b> Battles hurt. Find healing herbs 🍀 and take them to the medicine ${low(an)} at camp.</p><p><b>Full moon.</b> When the moon is full, all the clans meet in peace.</p></div>` : ''}
       <div class="row"><button class="oval go big">Go</button><button class="oval no">Not yet</button></div>`, r => {
-      on(r, '.go', () => { closeModal(); S.seenHelp = S.seenClan = true; save(); startLevel(i); }); on(r, '.no', closeModal);
+      on(r, '.go', () => { closeModal(); S.seenHelp = S.seenClan = S.seenMoon = true; save(); startLevel(i); }); on(r, '.no', closeModal);
     });
   }
 
@@ -220,16 +226,18 @@
       return { an: byId[id], clan: names[k], id: me, x: h.x, y: h.y, home: START[me][0], face: 1, mode: 'wander', t: rand(0, 2), goal: null, walk: 0, bang: 0 };
     });
     /* special places to discover, each in a different piece of land away from camp */
-    const words = WORDS.slice().sort(() => Math.random() - .5), far = owner.map((o, z) => z).filter(z => z !== DEN && !next2(DEN).includes(z)).sort(() => Math.random() - .5);
+    const words = WORDS.slice().sort(() => Math.random() - .5), far = owner.map((o, z) => z).filter(z => z !== DEN && z !== STONES && !next2(DEN).includes(z)).sort(() => Math.random() - .5);
     const kinds = [...new Set(place.deco)].filter(k => k !== 'grass'); if (kinds.length < 3) kinds.push('rock');
     const marks = []; for (const z of far) { if (marks.length === Math.max(4, GOAL_FINDS[i] + 1)) break; if (marks.some(m => next2(m.z).includes(z))) continue; const c = zc(z), kind = kinds[marks.length % kinds.length]; marks.push({ z, x: c.x - 78, y: c.y - 24, kind, seed: marks.length, name: `${words[marks.length]} ${LAND[kind]}`, found: false }); }
-    const decos = []; for (let z = 0; z < COLS * ROWS; z++) { const c = zc(z); for (let k = 0; k < 3; k++) { let x, y, n = 0; do { x = c.x + rand(-ZW / 2 + 26, ZW / 2 - 26); y = c.y + rand(-ZH / 2 + 34, ZH / 2 - 12); } while (++n < 12 && (Math.hypot(x - c.x, (y - c.y) * 1.2) < (z === DEN ? 112 : 66) || marks.some(q => Math.hypot(q.x - x, q.y - y) < 74) || decos.some(q => Math.hypot(q.x - x, q.y - y) < 48))); decos.push({ x, y, kind: choice(place.deco), seed: Math.floor(rand(0, 12)) }); } }
+    const decos = []; for (let z = 0; z < COLS * ROWS; z++) { const c = zc(z); for (let k = 0; k < 3; k++) { let x, y, n = 0; do { x = c.x + rand(-ZW / 2 + 26, ZW / 2 - 26); y = c.y + rand(-ZH / 2 + 34, ZH / 2 - 12); } while (++n < 12 && (Math.hypot(x - c.x, (y - c.y) * 1.2) < (z === DEN ? 125 : z === STONES ? 118 : 66) || marks.some(q => Math.hypot(q.x - x, q.y - y) < 74) || decos.some(q => Math.hypot(q.x - x, q.y - y) < 48))); decos.push({ x, y, kind: choice(place.deco), seed: Math.floor(rand(0, 12)) }); } }
     world = { sec, i, place, an, owner, rivals, decos, items: [], stash: 0, t: 0, shake: 0, chief: null, mark: null, grace: 2.5, sneakIn: 22 - i, foodIn: 8, wins: 0, needWins: GOAL_WINS[i], trail: [], cam: { x: d.x + 200, y: d.y }, rings: [],
-      me: { x: d.x + 20, y: d.y + 72, face: 1, walk: 0 }, marks, finds: 0, needFinds: GOAL_FINDS[i], carry: 0, clan: clanOf(sec), scent: owner.map(o => o ? 1 : 0), fog: owner.map((o, z) => z === DEN || next2(DEN).includes(z) ? 0 : 1), seen: owner.map((o, z) => z === DEN || next2(DEN).includes(z)), zone: DEN, warnIn: 0, fullIn: 0, ground: paintGround(place, sec), needLand: GOAL_LAND[i], needFood: GOAL_FOOD[i], water: sec === 'ocean' };
+      me: { x: d.x + 20, y: d.y + 72, face: 1, walk: 0 }, marks, finds: 0, needFinds: GOAL_FINDS[i], carry: 0, clan: clanOf(sec), scent: owner.map(o => o ? 1 : 0), fog: owner.map((o, z) => z === DEN || next2(DEN).includes(z) ? 0 : 1), seen: owner.map((o, z) => z === DEN || next2(DEN).includes(z)), zone: DEN, warnIn: 0, fullIn: 0, hp: 1, herb: 0, herbs: [], herbIn: 3, stalk: false, leap: null, tipIn: 0, moon: null, moonIn: MOON_AT + i * 5, night: 0, still: 0, way: foodWay(an.steals.food[0], sec === 'ocean'), ground: paintGround(place, sec), needLand: GOAL_LAND[i], needFood: GOAL_FOOD[i], water: sec === 'ocean' };
     owner.forEach((o, z) => { if (o > 1 && Math.random() < .75) addFood(z); }); for (let k = 0; k < 2; k++) addFood(choice(owner.map((o, z) => o ? -1 : z).filter(z => z >= 0)));
+    for (let k = 0; k < 3; k++) addHerb();
     show('roam'); drawGoals(); alertMsg(''); setTimeout(() => Snd.call(an.id, .7), 350);
   }
-  function addFood(z) { const c = zc(z); world.items.push({ x: c.x + rand(-95, 95), y: c.y + rand(-70, 80), z, born: world.t }); }
+  function addFood(z) { const c = zc(z); let x, y, n = 0; do { x = c.x + rand(-110, 110); y = c.y + rand(-70, 90); } while (++n < 9 && (world.items.some(i => Math.hypot(i.x - x, i.y - y) < 60) || (z === STONES && Math.hypot(x - c.x, y - c.y) < 80))); world.items.push({ x, y, z, st: 'calm', t: rand(0, 3), runs: 0, face: Math.random() < .5 ? 1 : -1, hide: 0 }); }
+  function addHerb() { const w = world, zs = w.owner.map((o, z) => o < 2 && z !== DEN ? z : -1).filter(z => z >= 0); if (!zs.length) return; const c = zc(choice(zs)); w.herbs.push({ x: c.x + (Math.random() < .5 ? -1 : 1) * rand(70, 120), y: c.y + rand(-80, 90) }); }
   const landCount = () => world.owner.filter(o => o === 1).length;
 
   /* the ground is painted once, like a big sheet of paper */
@@ -248,11 +256,13 @@
   function drawGoals() {
     const w = world, L = landCount(), f = w.an.steals.food;
     const row = (t, have, need) => `<span class="${have >= need ? 'ok' : ''}">${t} ${have} of ${need}</span>`;
-    $('goals').innerHTML = `<b>${esc(w.clan)}</b>${row('Land', L, w.needLand)}${row(f[0] + ' at camp', w.stash, w.needFood)}${row('Places found', w.finds, w.needFinds)}${row('Battles won', w.wins, w.needWins)}${w.chief ? '<b>Find the leader!</b>' : ''}`;
+    const hp = Math.round(w.hp * 100); w.hpShown = hp;
+    $('goals').innerHTML = `<b>${esc(w.clan)}</b><span class="life"><i style="width:${hp}%" class="${hp < 50 ? 'low' : hp < 80 ? 'mid' : ''}"></i></span><span class="sr">Health ${hp} percent</span>${w.herb ? `<span>Healing herbs 🍀 ${w.herb}</span>` : ''}${row('Land', L, w.needLand)}${row(f[0] + ' at camp', w.stash, w.needFood)}${row('Places found', w.finds, w.needFinds)}${row('Battles won', w.wins, w.needWins)}${w.chief ? '<b>Find the leader!</b>' : ''}`;
   }
   function checkGoals() {
-    const w = world; drawGoals();
-    if (!w.chief && landCount() >= w.needLand && w.stash >= w.needFood && w.wins >= w.needWins && w.finds >= w.needFinds) {
+    const w = world; if (!w.rivals.some(r => !r.friend)) w.needWins = Math.min(w.needWins, w.wins); drawGoals();
+    if (!w.chief && !w.moon && landCount() >= w.needLand && w.stash >= w.needFood && w.wins >= w.needWins && w.finds >= w.needFinds) {
+      if (w.moonIn != null && w.rivals.length) { w.moonIn = 0; return; }        // the full moon always comes before the leader does
       const spots = [8, 9, 14, 15, 20, 21].map(zc).sort((a, b) => dist(b, w.me) - dist(a, w.me)), s = spots[1];
       w.chief = { an: byId[w.place.chief], x: s.x, y: s.y, face: -1, wait: 0, walk: 0 }; const cz = zoneAt(s.x, s.y); w.seen[cz] = true; Snd.call(w.place.chief);
       alertMsg(`The leader of the other clans is here! Follow the crown to find the ${low(w.chief.an)}.`, 6000); drawGoals();
@@ -264,7 +274,7 @@
     const w = world, z = zoneAt(w.me.x, w.me.y), o = w.owner[z];
     if (z === DEN) return { z, ok: false, why: 'This is your camp. It is always yours.' };
     if (o === 1) return w.scent[z] < .8 ? { z, ok: true, renew: true } : { z, ok: false, why: 'Your scent is strong here.' };
-    if (o > 1) { const r = w.rivals.find(q => q.id === o); if (r.mode !== 'flee') return { z, ok: false, why: `This land smells like ${r.clan}. Win a battle first!` }; }
+    if (o > 1) { const r = w.rivals.find(q => q.id === o); if (r.friend) return { z, ok: false, why: `${r.clan} are your friends. This is their land.` }; if (r.mode !== 'flee') return { z, ok: false, why: `This land smells like ${r.clan}. Win a battle first!` }; }
     if (!next2(z).some(n => w.owner[n] === 1)) return { z, ok: false, why: 'Mark land that touches your own land.' };
     return { z, ok: true };
   }
@@ -276,6 +286,87 @@
   $('mark-btn').addEventListener('pointerdown', e => { e.preventDefault(); pressMark(); });
   $('mark-btn').addEventListener('click', e => { if (e.detail === 0) pressMark(); });
 
+  /* ---- hunting ---- */
+  function take(k) {
+    const w = world, it = w.items.splice(k, 1)[0], o = w.owner[it.z]; w.carry++; snd.get(); w.rings.push({ x: it.x, y: it.y, t: 0, text: '+1 ' + w.an.steals.food[0] }); if (w.stalk) setStalk(false);
+    const r = o > 1 && !w.moon && w.rivals.find(q => q.id === o); if (!r || r.friend) return;
+    if (r.mode === 'wander' || r.mode === 'chase') { if (r.mode === 'wander') r.wake = .5; r.mode = 'chase'; r.t = 0; r.mad = 3; r.bang = 1; alertMsg(`You took food from ${r.clan}! The ${low(r.an)} is chasing you!`); }
+  }
+  /* prey listens. Walk and it hears you from far away; stalk and you can get close. After a few runs it gets tired. */
+  function prey(dt) {
+    const w = world, m = w.me; if (w.way === 'grow') return; const slow = SLOW.includes(w.an.steals.food[0]) ? .3 : 1;
+    w.items.forEach(it => {
+      it.t -= dt; const d = dist(it, m), hears = w.stalk ? 58 : m.walk > .3 ? 185 : 95;
+      if (it.hide > 0) { it.hide -= dt; return; }
+      if (it.st !== 'run' && d < hears && !w.leap && it.runs < 4) {
+        it.runs++; snd.rustle(); if (w.fog[it.z] < 1 && it.runs === 1) w.rings.push({ x: it.x, y: it.y - 20, t: 0, text: '!' });
+        if (w.way === 'pool') { it.hide = 1.5; it.t = 2; return; }
+        it.st = 'run'; it.t = rand(.9, 1.3); it.a = Math.atan2(it.y - m.y, it.x - m.x) + rand(-.6, .6);
+      }
+      if (it.st === 'run') {
+        const sp = (it.runs > 3 ? 90 : 215) * slow; let x = it.x + Math.cos(it.a) * sp * dt, y = it.y + Math.sin(it.a) * sp * dt; if (x < 40 || x > WW - 40) it.a = Math.PI - it.a; if (y < 60 || y > WH - 20) it.a = -it.a;
+        it.face = Math.cos(it.a) > 0 ? 1 : -1; it.x = clamp(x, 40, WW - 40); it.y = clamp(y, 60, WH - 20); it.z = zoneAt(it.x, it.y); if (it.t < 0) { it.st = 'calm'; it.t = 1; }
+      }
+    });
+  }
+  const nearPrey = r => { const w = world; let b = null, bd = r; w.items.forEach((it, k) => { if (it.hide > 0 || w.fog[it.z] >= 1) return; const d = dist(it, w.me); if (d < bd) { bd = d; b = k; } }); return b; };
+  function setStalk(v) { world.stalk = v; $('stalk-btn').classList.toggle('on', v); }
+  function stalkButton() {
+    const w = world, b = $('stalk-btn'), can = w.way !== 'grow' && !w.moon, close = can && w.stalk && nearPrey(150) != null, near = can && (w.stalk || nearPrey(330) != null);
+    if (w.stalk && can && nearPrey(420) == null) setStalk(false); if (!can && w.stalk) setStalk(false);
+    const txt = close ? 'Pounce!' : w.stalk ? 'Stalking' : 'Stalk'; if (b.textContent !== txt) b.textContent = txt; b.hidden = !near; b.classList.toggle('ready', close);
+  }
+  function pressStalk() {
+    const w = world; if (screen !== 'roam' || !w || paused() || w.leap || w.mark || $('stalk-btn').hidden) return;
+    const k = w.stalk ? nearPrey(150) : null;
+    if (k == null) { setStalk(!w.stalk); snd.step(); return; }
+    const it = w.items[k]; w.leap = { t: 0, x0: w.me.x, y0: w.me.y, x1: it.x, y1: it.y + 4, it }; w.me.face = it.x > w.me.x ? 1 : -1; snd.pounce();
+  }
+  function land() {
+    const w = world, it = w.leap.it; w.leap = null; const k = w.items.indexOf(it);
+    if (k >= 0 && dist(it, w.me) < 62 && !(it.hide > 0)) { if (w.carry >= CARRY) { toast('You can\'t carry any more. Take it home to camp!'); return; } w.rings.push({ x: w.me.x, y: w.me.y - 40, t: 0, text: 'Great catch!', big: true }); take(k); } else toast('It got away! Try to get closer first.');
+    setStalk(false);
+  }
+  $('stalk-btn').addEventListener('pointerdown', e => { e.preventDefault(); pressStalk(); });
+  $('stalk-btn').addEventListener('click', e => { if (e.detail === 0) pressStalk(); });
+
+  /* ---- the full moon: once in every place, all the clans stop fighting and meet at the Meeting Stones ---- */
+  function moonStep(dt) {
+    const w = world; w.night += ((w.moon ? 1 : 0) - w.night) * Math.min(1, dt * 1.2); if (w.still > 0) w.still -= dt;
+    if (!w.moon) {
+      if (w.moonIn != null && !w.chief && (w.moonIn -= dt) < 0 && !w.rivals.some(r => r.mode === 'chase' || r.mode === 'steal') && !w.mark && !w.leap && w.rivals.length) {
+        w.moonIn = null; w.moon = { t: 0 }; w.seen[STONES] = true; const c = zc(STONES); w.rivals.forEach((r, k) => { r.mode = 'gather'; r.goal = { x: c.x + [-104, 104, 34][k % 3], y: c.y + [34, 40, 86][k % 3] }; r.bang = 0; });
+        snd.moon(); Snd.music('moon', w.sec, w.i); alertMsg('The moon is full! No battles tonight. Follow the moon to the Meeting Stones.', 6500);
+      }
+      return;
+    }
+    w.moon.t += dt; const c = zc(STONES); if (Math.hypot(c.x - w.me.x, c.y + 40 - w.me.y) < 105) return gathering();
+    if (w.moon.t > MOON_LONG) { endMoon(); alertMsg('The moon went down. You missed the gathering this time.'); }
+  }
+  function endMoon() { const w = world; w.moon = null; w.grace = 6; w.sneakIn = Math.max(w.sneakIn, 14); w.rivals.forEach(r => { r.mode = 'wander'; r.goal = homePoint(r); r.t = 0; r.rest = 1; }); Snd.music('explore', w.sec, w.i); checkGoals(); }
+  const NEWS = ['A big storm is coming.', 'The little ones in our camp are learning to hunt.', 'We heard owls all night.', 'Somebody has been leaving footprints by the border.', 'Our oldest warrior tells the best stories.', 'There is lots of food this season.', 'A little one got lost, but we found her.'];
+  function gathering() {
+    const w = world, name = esc(w.clan), talk = NEWS.slice().sort(() => Math.random() - .5), say = w.rivals.map((r, k) => `<p><b>${r.clan}:</b> "${talk[k]}"</p>`).join(''), f = w.an.steals.food; keys.clear(); snd.moon(); Snd.call(w.an.id, .6);
+    const done = msg => { closeModal(); endMoon(); alertMsg(msg, 5000); snd.find(); };
+    modal(`<h2>The full moon gathering</h2><canvas id="moon-canvas"></canvas><div class="talk">${say}</div><p>Everyone looks at you. What will ${name} do?</p><div class="col"><button class="oval go" data-m="news">Ask about secret places</button><button class="oval go" data-m="scent">Show how strong we are</button><button class="oval" data-m="friend" ${w.stash >= 2 ? '' : 'disabled'}>Share 2 ${f[1]} ${f[0]} and make a friend</button></div>`, r => {
+      $('modal-sheet').classList.add('wide'); drawGathering($('moon-canvas'));
+      on(r, '[data-m=news]', () => { const k = w.marks.filter(q => !q.found)[0]; const zs = k ? [k.z].concat(next2(k.z)) : w.seen.map((s, z) => s ? -1 : z).filter(z => z >= 0).slice(0, 6); zs.forEach(z => { w.seen[z] = true; }); done(k ? `They told you about the ${k.name}! Look for it on your map.` : 'They drew more land on your map!'); if (k) k.told = true; });
+      on(r, '[data-m=scent]', () => { w.owner.forEach((o, z) => { if (o === 1) w.scent[z] = 1; }); w.still = 60; done('All the clans respect you. Your scent will stay strong for a whole minute!'); });
+      on(r, '[data-m=friend]', () => { modal(`<h2>Who will be your friend?</h2><p>Friends don't sneak onto your land, and you may walk on theirs.</p><div class="col">${w.rivals.map((q, k) => `<button class="oval ${k ? '' : 'go'}" data-f="${q.id}">${q.clan}, the ${low(q.an)}s</button>`.replace('wolfs', 'wolves').replace('foxs', 'foxes').replace('octopuss', 'octopuses').replace('lynxs', 'lynxes').replace('husky' + 's', 'huskies')).join('')}</div>`, m => { $('modal-sheet').classList.remove('wide'); w.rivals.forEach(q => on(m, `[data-f="${q.id}"]`, () => { q.friend = true; w.stash -= 2; done(`${q.clan} and ${w.clan} are friends now!`); })); }); });
+    });
+  }
+  function drawGathering(cv) {
+    const w = world, { c, w: W, h: H } = fit(cv), k = W / 640; const sky = c.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#1b2350'); sky.addColorStop(1, '#4a5a9a'); c.fillStyle = sky; c.fillRect(0, 0, W, H);
+    for (let i = 0; i < 46; i++) { c.fillStyle = 'rgba(255,255,255,' + (.35 + (i * 37 % 60) / 100) + ')'; c.beginPath(); c.arc((i * 149.7) % W, (i * 83.3) % (H * .55), (1 + i % 3 * .6) * k, 0, 7); c.fill(); }
+    const mx = W / 2, my = H * .26, mr = 46 * k, gl = c.createRadialGradient(mx, my, mr, mx, my, mr * 3.4); gl.addColorStop(0, 'rgba(255,250,215,.55)'); gl.addColorStop(1, 'rgba(255,250,215,0)'); c.fillStyle = gl; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#fff8d8'; c.strokeStyle = Art.PENCIL; c.lineWidth = 2.6; c.beginPath(); c.arc(mx, my, mr, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#ece0b0'; [[-14, -10, 9], [12, 8, 12], [-8, 18, 6], [18, -18, 5]].forEach(q => { c.beginPath(); c.arc(mx + q[0] * k, my + q[1] * k, q[2] * k, 0, 7); c.fill(); });
+    c.fillStyle = '#39497f'; c.beginPath(); c.moveTo(0, H * .66); for (let x = 0; x <= W; x += 20) c.lineTo(x, H * .64 + Math.sin(x * .02) * 8); c.lineTo(W, H); c.lineTo(0, H); c.fill();
+    [[-.36, .72, 1.5], [.36, .72, 1.5], [-.14, .68, 1.7], [.14, .68, 1.7]].forEach((q, i) => { c.save(); c.translate(W / 2 + q[0] * W, H * q[1]); c.scale(q[2] * k, q[2] * k * 1.35); Art.deco(c, w.water ? 'coral' : 'rock', i); c.restore(); });
+    const spots = [[-.33, .93, 1], [.33, .93, -1], [.16, .985, -1]]; w.rivals.forEach((r, i) => { const q = spots[i % 3], s = .92 * k; c.save(); c.translate(W / 2 + q[0] * W, H * q[1]); c.scale(q[2] * s, s); Art.animal(c, r.an, { t: i + 1 }); c.restore(); });
+    c.save(); c.translate(W / 2 - .09 * W, H * .975); c.scale(1.12 * k, 1.12 * k); Art.animal(c, w.an, { t: 1, mouth: .5 }); c.restore();
+    c.fillStyle = 'rgba(24,32,84,.2)'; c.fillRect(0, 0, W, H);
+  }
+
   const paused = () => modalOpen() || brainOpen() || document.hidden;
 
   /* ---- one tick of the world ---- */
@@ -286,8 +377,9 @@
     if (keys.has('left')) dx--; if (keys.has('right')) dx++; if (keys.has('up')) dy--; if (keys.has('down')) dy++;
     if (!dx && !dy && finger) { const fx = finger.x - m.x, fy = finger.y - m.y, l = Math.hypot(fx, fy); if (l > 14) { dx = fx / l; dy = fy / l; } }
     if (w.mark) { dx = dy = 0; w.mark.t += dt / (w.mark.renew ? .55 : 1); if (w.mark.t > 1) finishMark(); }
-    const len = Math.hypot(dx, dy), sp = 205 + w.an.stats[1] * 11;
-    if (len) { m.x = clamp(m.x + dx / len * sp * dt, 40, WW - 40); m.y = clamp(m.y + dy / len * sp * dt, 70, WH - 14); if (Math.abs(dx) > .15) m.face = dx > 0 ? 1 : -1; }
+    const len = Math.hypot(dx, dy), sp = (205 + w.an.stats[1] * 11) * (w.stalk ? .5 : 1);
+    if (w.leap) { dx = dy = 0; const q = w.leap; q.t += dt / .32; const e = Math.min(1, q.t); m.x = q.x0 + (q.x1 - q.x0) * e; m.y = q.y0 + (q.y1 - q.y0) * e; if (q.t >= 1) land(); }
+    if (len && !w.leap) { m.x = clamp(m.x + dx / len * sp * dt, 40, WW - 40); m.y = clamp(m.y + dy / len * sp * dt, 70, WH - 14); if (Math.abs(dx) > .15) m.face = dx > 0 ? 1 : -1; }
     m.walk += ((len ? 1 : 0) - m.walk) * Math.min(1, dt * 12);
     const last = w.trail[0]; if (!last || dist(last, m) > 6) { w.trail.unshift({ x: m.x, y: m.y, face: m.face }); if (w.trail.length > 40) w.trail.pop(); }
 
@@ -295,21 +387,31 @@
     const zone = zoneAt(m.x, m.y);
     if (!w.seen[zone]) w.seen[zone] = true;
     w.fog.forEach((f, z) => { if (f > 0 && w.seen[z]) w.fog[z] = Math.max(0, f - dt * 2.2); });
-    if (zone !== w.zone) { const o = w.owner[zone], r = o > 1 && o !== w.owner[w.zone] && w.rivals.find(q => q.id === o); w.zone = zone; if (r && r.mode !== 'flee') alertMsg(`You smell ${r.clan}! You crossed their border.`, 2600); }
+    if (zone !== w.zone) { const o = w.owner[zone], r = o > 1 && o !== w.owner[w.zone] && w.rivals.find(q => q.id === o); w.zone = zone; if (r && r.friend) alertMsg(`Hello, ${r.clan}! Friends may cross this border.`, 2400); else if (r && r.mode !== 'flee' && !w.moon) alertMsg(`You smell ${r.clan}! You crossed their border.`, 2600); }
     w.marks.forEach(k => { if (!k.found && Math.hypot(k.x - m.x, k.y + 10 - m.y) < 105) { k.found = true; w.finds++; snd.find(); w.rings.push({ x: k.x, y: k.y - 30, t: 0, text: 'Found!', big: true }); alertMsg(`You discovered the ${k.name}! It is on your map now.`, 3600); checkGoals(); } });
 
     /* your scent fades little by little */
-    let weak = false; w.owner.forEach((o, z) => { if (o === 1 && z !== DEN) { w.scent[z] = Math.max(0, w.scent[z] - dt / FADE[w.i]); if (w.scent[z] < .3) weak = true; } });
+    let weak = false; w.owner.forEach((o, z) => { if (o === 1 && z !== DEN) { if (w.still <= 0 && !w.moon) w.scent[z] = Math.max(0, w.scent[z] - dt / FADE[w.i]); if (w.scent[z] < .3) weak = true; } });
     w.warnIn -= dt; if (weak && w.warnIn < 0) { w.warnIn = 32; alertMsg('Your scent is fading! Go on patrol and renew your border.', 4200); }
 
     /* hunt: pick food up, then carry it home to camp */
     w.fullIn -= dt;
     for (let k = w.items.length - 1; k >= 0; k--) if (dist(w.items[k], m) < 46) {
+      if (w.leap || w.items[k].hide > 0 || (w.way !== 'grow' && dist(w.items[k], m) > 40)) continue;
       if (w.carry >= CARRY) { if (w.fullIn < 0) { w.fullIn = 3; toast('You can\'t carry any more. Take it home to camp!'); } continue; }
-      const it = w.items.splice(k, 1)[0], o = w.owner[it.z]; w.carry++; snd.get(); w.rings.push({ x: it.x, y: it.y, t: 0, text: '+1' });
-      if (o > 1) { const r = w.rivals.find(q => q.id === o); if (r.mode === 'wander' || r.mode === 'chase') { if (r.mode === 'wander') r.wake = .5; r.mode = 'chase'; r.t = 0; r.mad = 3; r.bang = 1; alertMsg(`You took food from ${r.clan}! The ${low(r.an)} is chasing you!`); } }
+      take(k);
     }
+    prey(dt); stalkButton();
     const camp = zc(DEN); if (w.carry && Math.hypot(camp.x - m.x, camp.y - m.y) < 118) { w.stash += w.carry; w.rings.push({ x: camp.x, y: camp.y - 20, t: 0, text: '+' + w.carry + ' for the clan', big: true }); w.carry = 0; snd.drop(); checkGoals(); }
+
+    /* herbs, and the medicine animal at camp */
+    w.herbIn -= dt; if (w.herbIn < 0) { w.herbIn = 16; if (w.herbs.length < 4) addHerb(); }
+    for (let k = w.herbs.length - 1; k >= 0; k--) if (dist(w.herbs[k], m) < 44 && w.herb < 3) { const h = w.herbs.splice(k, 1)[0]; w.herb++; snd.herb(); w.rings.push({ x: h.x, y: h.y, t: 0, text: 'Herb!' }); drawGoals(); }
+    if (w.hp < 1 && Math.hypot(camp.x - m.x, camp.y - m.y) < 130) {
+      if (w.herb) { w.herb--; w.hp = 1; snd.heal(); w.rings.push({ x: m.x, y: m.y - 40, t: 0, text: 'All better!', big: true }); alertMsg(`The medicine ${low(w.an)} used a healing herb. You feel great!`); drawGoals(); }
+      else { w.hp = Math.min(1, w.hp + dt * .045); if (w.hp === 1) { snd.heal(); w.rings.push({ x: m.x, y: m.y - 40, t: 0, text: 'Rested!', big: true }); } if (Math.round(w.hp * 100) !== w.hpShown) drawGoals(); }
+    }
+    moonStep(dt); if (world !== w || modalOpen()) return;
     w.foodIn -= dt; if (w.foodIn < 0) { w.foodIn = 9; const theirs = w.owner.map((o, z) => o > 1 ? z : -1).filter(z => z >= 0); if (w.items.length < 9) addFood(theirs.length && Math.random() < .75 ? choice(theirs) : Math.floor(rand(0, COLS * ROWS))); }
 
     w.rivals.forEach(r => stepRival(r, dt, zone));
@@ -317,7 +419,7 @@
     if (w.chief) { const c = w.chief; c.face = m.x > c.x ? 1 : -1; if (c.wait > 0) c.wait -= dt; else if (dist(c, m) < 78) { c.wait = 3; askChief(); } }
 
     /* now and then a rival sneaks over to steal from you */
-    w.sneakIn -= dt;
+    if (!w.moon) w.sneakIn -= dt;
     if (w.sneakIn < 0) { w.sneakIn = rand(20, 30) - w.i; startSneak(); }
     w.rings = w.rings.filter(r => (r.t += dt) < 1);
     const v = view(), cx = aimX(m.x, v), cy = aimY(m.y, v); w.cam.x += (cx - w.cam.x) * Math.min(1, dt * 7); w.cam.y += (cy - w.cam.y) * Math.min(1, dt * 7);
@@ -337,7 +439,7 @@
     const touch = near < 62 && w.grace <= 0;
     if (r.mode === 'wander') {
       if (!r.goal || moveTo(r, r.goal, 62, dt)) { if (!r.goal || r.t > r.rest) { r.goal = homePoint(r); r.t = 0; r.rest = rand(1.5, 5); } }
-      if (inHis && near < 520 && w.grace <= 0) { r.mode = 'chase'; r.t = 0; r.mad = 0; r.bang = 1; r.wake = 1.1; Snd.call(r.an.id); alertMsg(`${r.clan} sees you! Run home, or get ready to battle!`, 2600); }
+      if (inHis && near < 520 && w.grace <= 0 && !r.friend) { r.mode = 'chase'; r.t = 0; r.mad = 0; r.bang = 1; r.wake = 1.1; Snd.call(r.an.id); alertMsg(`${r.clan} sees you! Run home, or get ready to battle!`, 2600); }
     } else if (r.mode === 'chase') {
       if (r.wake > 0) { r.wake -= dt; r.face = m.x > r.x ? 1 : -1; r.walk *= .8; if (touch) return startBattle(r, false); return; }   // first it growls a warning
       moveTo(r, m, 150 + w.i * 9 + r.an.stats[1] * 9, dt);
@@ -354,6 +456,7 @@
     } else if (r.mode === 'steal') {
       r.walk *= .9; if (touch) return startBattle(r, true);
       if (r.t > 8) { takeFromMe(r, r.zone); r.mode = 'wander'; r.goal = homePoint(r); r.t = 0; r.rest = 1; checkGoals(); }
+    } else if (r.mode === 'gather') { if (moveTo(r, r.goal, 170, dt)) r.face = r.x < zc(STONES).x ? 1 : -1;
     } else if (r.mode === 'flee') { if (r.goal) moveTo(r, r.goal, 210, dt); if (r.t > 14) { r.mode = 'wander'; r.goal = null; } }
   }
   /* a rival takes what ITS kind likes to steal: food, or land too */
@@ -365,7 +468,7 @@
     const m = `The ${name} found nothing to take.`; alertMsg(m); return m;
   }
   function startSneak() {
-    const w = world, mine = w.owner.map((o, z) => o === 1 && z !== DEN ? z : -1).filter(z => z >= 0), rs = w.rivals.filter(r => r.mode === 'wander');
+    const w = world, mine = w.owner.map((o, z) => o === 1 && z !== DEN ? z : -1).filter(z => z >= 0), rs = w.rivals.filter(r => r.mode === 'wander' && !r.friend);
     if (mine.length < 2 || !rs.length || w.rivals.some(r => r.mode === 'sneak' || r.mode === 'steal' || r.mode === 'sniff')) return;
     /* a clan picks the spot where your scent is weakest. If it is strong everywhere, they turn back at the border. */
     const r = choice(rs), z = mine.slice().sort((a, b) => w.scent[a] - w.scent[b] || dist(zc(a), r) - dist(zc(b), r))[0];
@@ -413,6 +516,10 @@
     c.save(); c.translate(0, -1); c.scale(.42, .42); Art.animal(c, w.an, { t: w.t + 5, blink: Math.sin(w.t * .7) > .2 }); c.restore(); c.restore();
     c.save(); c.translate(p.x + 78, p.y + 6); const n = Math.min(9, w.stash); c.fillStyle = '#c9a877'; c.strokeStyle = Art.PENCIL; c.lineWidth = 2.6; c.beginPath(); c.ellipse(0, 0, 33, 10, 0, 0, 7); c.fill(); c.stroke();
     c.font = '23px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000'; for (let i = 0; i < n; i++) { const row = i < 4 ? 0 : i < 7 ? 1 : 2, at = row === 0 ? i - 1.5 : row === 1 ? i - 5 : i - 7.5; c.fillText(w.an.steals.food[0], at * 14, -7 - row * 13); } c.restore();
+    /* the medicine animal, with her herbs */
+    c.save(); c.translate(p.x - 104, p.y + 44); c.fillStyle = 'rgba(40,40,60,.15)'; c.beginPath(); c.ellipse(0, 0, 24, 6, 0, 0, 7); c.fill(); c.scale(.56, .56); Art.animal(c, w.an, { t: w.t + 9 }); c.restore();
+    c.font = '20px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000'; c.fillText('🍀', p.x - 64, p.y + 40); if (w.herb) c.fillText('🍀', p.x - 52, p.y + 46);
+    if (w.hp < .999) label(c, 'Medicine ' + low(w.an), p.x - 88, p.y + 62, 16, '#fff', '#3f8a3a');
     label(c, w.clan === 'your clan' ? 'Camp' : w.clan, p.x - 26, p.y - 122, 24, '#fff', MINE);
   }
   /* fog over land nobody from the clan has visited yet */
@@ -450,20 +557,34 @@
     /* everything that stands up, back to front */
     const L = [], tags = []; const seen = (x, y) => x > x0 && x < x1 && y > y0 && y < y1;
     w.decos.forEach(d => { if (seen(d.x, d.y)) L.push([d.y, () => c.drawImage(decoSprite(d.kind, d.seed), d.x - 50, d.y - 92, 100, 105)]); });
-    w.owner.forEach((o, z) => { const p = zc(z); if (o && w.fog[z] < 1 && seen(p.x, p.y)) z === DEN ? L.push([p.y - 14, () => drawCamp(c)]) : L.push([p.y, () => { drawFlag(c, z, o); drawScent(c, z, o); }]); });
-    w.marks.forEach(k => { if (w.fog[k.z] < 1 && seen(k.x, k.y)) { L.push([k.y, () => { c.save(); c.translate(k.x, k.y); c.fillStyle = 'rgba(40,40,60,.15)'; c.beginPath(); c.ellipse(0, 2, 44, 9, 0, 0, 7); c.fill(); const q = k.kind === 'flower' || k.kind === 'mushroom' || k.kind === 'shell' || k.kind === 'star' || k.kind === 'grass' ? 3 : 1.75; c.scale(q, q); Art.deco(c, k.kind, k.seed); c.restore(); }]); if (k.found) tags.push(() => label(c, k.name, k.x, k.y + 18, 20, '#3a3842', 'rgba(255,255,255,.92)')); else tags.push(() => { const b = calm ? 0 : Math.sin(w.t * 4) * 4; label(c, '?', k.x, k.y - 112 + b, 34, '#3a3842', '#ffd766'); }); } });
-    w.items.forEach(it => { if (seen(it.x, it.y)) L.push([it.y, () => { const b = calm ? 0 : Math.sin(w.t * 3 + it.x) * 3; c.fillStyle = 'rgba(40,40,60,.16)'; c.beginPath(); c.ellipse(it.x, it.y + 3, 15, 4.5, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.88)'; c.beginPath(); c.arc(it.x, it.y - 18 + b, 20, 0, 7); c.fill(); c.strokeStyle = Art.PENCIL; c.lineWidth = 2; c.stroke(); c.font = '25px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000'; c.fillText(w.an.steals.food[0], it.x, it.y - 16 + b); }]); });
+    w.owner.forEach((o, z) => { const p = zc(z); if (o && w.fog[z] < 1 && seen(p.x, p.y)) z === DEN ? L.push([p.y - 14, () => drawCamp(c)]) : L.push([p.y, () => { c.save(); if (z === STONES) c.translate(-4, 62); drawFlag(c, z, o); drawScent(c, z, o); c.restore(); }]); });
+    w.marks.forEach(k => { if (w.fog[k.z] < 1 && seen(k.x, k.y)) { L.push([k.y, () => { c.save(); c.translate(k.x, k.y); c.fillStyle = 'rgba(40,40,60,.15)'; c.beginPath(); c.ellipse(0, 2, 44, 9, 0, 0, 7); c.fill(); const q = k.kind === 'flower' || k.kind === 'mushroom' || k.kind === 'shell' || k.kind === 'star' || k.kind === 'grass' ? 3 : 1.75; c.scale(q, q); Art.deco(c, k.kind, k.seed); c.restore(); }]); if (k.found || k.told) tags.push(() => label(c, k.name, k.x, k.y + 18, 20, '#3a3842', 'rgba(255,255,255,.92)')); if (!k.found) tags.push(() => { const b = calm ? 0 : Math.sin(w.t * 4) * 4; label(c, '?', k.x, k.y - 112 + b, 34, '#3a3842', '#ffd766'); }); } });
+    const emo = (e, x, y, s, face) => { c.save(); c.translate(x, y); if (face > 0) c.scale(-1, 1); c.font = s + 'px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000'; c.fillText(e, 0, 0); c.restore(); }, shadow = (x, y, r) => { c.fillStyle = 'rgba(40,40,60,.17)'; c.beginPath(); c.ellipse(x, y, r, r * .3, 0, 0, 7); c.fill(); };
+    const food = w.an.steals.food[0], alive = RUNS[food] || food;
+    w.items.forEach(it => { if (seen(it.x, it.y)) L.push([it.y, () => {
+      const b = calm ? 0 : Math.sin(w.t * 3 + it.x) * 3;
+      if (w.way === 'grow') { shadow(it.x, it.y + 3, 15); c.fillStyle = 'rgba(255,255,255,.88)'; c.beginPath(); c.arc(it.x, it.y - 18 + b, 20, 0, 7); c.fill(); c.strokeStyle = Art.PENCIL; c.lineWidth = 2; c.stroke(); emo(food, it.x, it.y - 16 + b, 25); }
+      else if (w.way === 'pool') { c.fillStyle = '#8fd0ea'; c.strokeStyle = Art.PENCIL; c.lineWidth = 2.6; c.beginPath(); c.ellipse(it.x, it.y, 44, 19, 0, 0, 7); c.fill(); c.stroke(); c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2.4; const q = (w.t * .6 + it.x) % 1; c.beginPath(); c.ellipse(it.x, it.y, 12 + q * 24, 5 + q * 10, 0, 0, 7); c.stroke(); if (!(it.hide > 0)) emo(alive, it.x + Math.sin(w.t * 1.3 + it.y) * 13, it.y - 9 + b * .6, 33, Math.cos(w.t * 1.3 + it.y) > 0 ? 1 : -1); }
+      else { const hop = it.st === 'run' ? Math.abs(Math.sin(w.t * 13)) * 13 : Math.max(0, b) * .5; shadow(it.x, it.y + 2, 17); emo(alive, it.x, it.y - 15 - hop, SLOW.includes(food) ? 29 : 37, it.face); if (it.st !== 'run' && it.runs > 3) label(c, 'tired', it.x, it.y - 48, 17, '#3a3842', 'rgba(255,255,255,.9)'); }
+    }]); });
+    w.herbs.forEach(h => { if (seen(h.x, h.y) && w.fog[zoneAt(h.x, h.y)] < 1) L.push([h.y, () => { const b = calm ? 0 : Math.sin(w.t * 2.6 + h.x) * 3; shadow(h.x, h.y + 3, 14); c.fillStyle = '#e2f6cf'; c.strokeStyle = '#3f8a3a'; c.lineWidth = 3; c.beginPath(); c.arc(h.x, h.y - 18 + b, 19, 0, 7); c.fill(); c.stroke(); emo('🍀', h.x, h.y - 17 + b, 24); }]); });
+    { const p = zc(STONES); if (w.fog[STONES] < 1 && seen(p.x, p.y)) { [[-66, -30, 1.35], [-24, -52, 1.6], [26, -52, 1.55], [68, -30, 1.35]].forEach((q, k) => L.push([p.y + q[1], () => { c.save(); c.translate(p.x + q[0], p.y + q[1]); c.scale(q[2], q[2] * 1.4); Art.deco(c, 'rock', k); c.restore(); }])); tags.push(() => label(c, 'Meeting Stones', p.x, p.y - 8, 21, '#3a3842', 'rgba(255,255,255,.92)')); } }
     w.rivals.forEach(r => { if (seen(r.x, r.y)) { L.push([r.y, () => {
       if (w.fog[zoneAt(r.x, r.y)] >= 1) return; put(c, r.an, r, .92, { t: w.t + r.id, walk: r.walk, hurt: r.mode === 'flee' });    }]); tags.push(() => { if (w.fog[zoneAt(r.x, r.y)] >= 1) return;
-      label(c, r.clan, r.x, r.y + 19, 19, '#fff', RIVAL_COL[r.id]);
+      label(c, r.friend ? r.clan + ' 💛' : r.clan, r.x, r.y + 19, 19, '#fff', RIVAL_COL[r.id]);
       if (r.mode === 'chase' || r.mode === 'sneak') label(c, '!', r.x, r.y - 122, 42, '#c93350', 'rgba(255,255,255,.92)');
       if (r.mode === 'steal') { c.lineWidth = 9; c.strokeStyle = '#fff'; c.beginPath(); c.arc(r.x, r.y - 128, 17, 0, 7); c.stroke(); c.strokeStyle = '#c93350'; c.beginPath(); c.arc(r.x, r.y - 128, 17, -1.57, -1.57 + 6.28 * r.t / 8); c.stroke(); }
     }); } });
     if (w.chief && seen(w.chief.x, w.chief.y)) L.push([w.chief.y, () => put(c, w.chief.an, w.chief, 1.5, { t: w.t, crown: true })]);
     [[13, .62], [26, .62]].forEach((q, k) => { const p = w.trail[Math.min(q[0], w.trail.length - 1)]; if (p) L.push([p.y - .5, () => put(c, w.an, { x: p.x + (k ? -34 : 30) * (w.me.walk < .3 ? 1 : .4), y: p.y + (k ? 8 : -12), face: p.face }, q[1], { t: w.t + k + 3, walk: w.me.walk })]); });
-    L.push([w.me.y, () => { put(c, w.an, w.me, 1.02, { t: w.t, walk: w.me.walk, mouth: w.mark ? .6 : 0 }); if (w.carry && !w.mark) { const top = w.me.y - (w.an.art.tall ? 158 : 118), n = w.carry; c.fillStyle = 'rgba(255,255,255,.92)'; c.strokeStyle = Art.PENCIL; c.lineWidth = 2.2; c.beginPath(); c.ellipse(w.me.x, top, 13 + n * 10, 17, 0, 0, 7); c.fill(); c.stroke(); c.font = '21px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000'; for (let i = 0; i < n; i++) c.fillText(w.an.steals.food[0], w.me.x + (i - (n - 1) / 2) * 19, top + 1); } if (w.mark) { c.lineWidth = 9; c.strokeStyle = '#fff'; c.beginPath(); c.arc(w.me.x, w.me.y - 128, 17, 0, 7); c.stroke(); c.strokeStyle = MINE; c.beginPath(); c.arc(w.me.x, w.me.y - 128, 17, -1.57, -1.57 + 6.28 * w.mark.t); c.stroke(); } }]);
+    L.push([w.me.y, () => { const hopY = w.leap ? Math.sin(Math.min(1, w.leap.t) * 3.14) * 46 : 0; c.save(); if (w.stalk && !w.leap) { c.translate(w.me.x, w.me.y); c.scale(1.05, .8); c.translate(-w.me.x, -w.me.y); } else if (hopY) c.translate(0, -hopY); put(c, w.an, w.me, 1.02, { t: w.t, walk: w.me.walk, mouth: w.mark || w.leap ? .6 : 0 }); c.restore(); if (w.carry && !w.mark) { const top = w.me.y - (w.an.art.tall ? 158 : 118), n = w.carry; c.fillStyle = 'rgba(255,255,255,.92)'; c.strokeStyle = Art.PENCIL; c.lineWidth = 2.2; c.beginPath(); c.ellipse(w.me.x, top, 13 + n * 10, 17, 0, 0, 7); c.fill(); c.stroke(); c.font = '21px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000'; for (let i = 0; i < n; i++) c.fillText(w.an.steals.food[0], w.me.x + (i - (n - 1) / 2) * 19, top + 1); } if (w.mark) { c.lineWidth = 9; c.strokeStyle = '#fff'; c.beginPath(); c.arc(w.me.x, w.me.y - 128, 17, 0, 7); c.stroke(); c.strokeStyle = MINE; c.beginPath(); c.arc(w.me.x, w.me.y - 128, 17, -1.57, -1.57 + 6.28 * w.mark.t); c.stroke(); } }]);
     L.sort((a, b) => a[0] - b[0]).forEach(q => q[1]());
     w.fog.forEach((f, z) => { if (f > 0) { const zx = z % COLS * ZW, zy = Math.floor(z / COLS) * ZH; if (zx + ZW + 60 > x0 && zx - 60 < x1 && zy + ZH + 60 > y0 && zy - 60 < y1) { c.globalAlpha = f; c.drawImage(fogSprite(), zx - 46, zy - 46); c.globalAlpha = 1; } } });
+    if (w.night > .01) {   /* moonlight: dark blue everywhere, with a soft glow around you and the stones */
+      c.save(); c.globalCompositeOperation = 'multiply'; c.globalAlpha = w.night; c.fillStyle = '#8c98da'; c.fillRect(x0 - 200, y0 - 200, x1 - x0 + 400, y1 - y0 + 400); c.globalCompositeOperation = 'source-over'; c.globalAlpha = w.night * .42; c.fillStyle = '#1d2878'; c.fillRect(x0 - 200, y0 - 200, x1 - x0 + 400, y1 - y0 + 400); c.globalAlpha = w.night; c.globalCompositeOperation = 'screen'; const sp = zc(STONES);
+      [[w.me.x, w.me.y - 40, 190, .26], [sp.x, sp.y - 20, 240, .4]].forEach(q => { const gr = c.createRadialGradient(q[0], q[1], 0, q[0], q[1], q[2]); gr.addColorStop(0, `rgba(255,238,170,${q[3]})`); gr.addColorStop(1, 'rgba(255,238,170,0)'); c.fillStyle = gr; c.fillRect(q[0] - q[2], q[1] - q[2], q[2] * 2, q[2] * 2); });
+      c.globalCompositeOperation = 'source-over'; for (let i = 0; i < 16; i++) { const fx = x0 + ((i * 211 + Math.sin(w.t * .6 + i) * 60) % (x1 - x0)), fy = y0 + ((i * 137 + Math.cos(w.t * .5 + i * 2) * 50) % (y1 - y0)); c.globalAlpha = w.night * (.45 + .45 * Math.sin(w.t * 3 + i * 1.7)); c.fillStyle = '#fff3a0'; c.beginPath(); c.arc(fx, fy, 3.4, 0, 7); c.fill(); } c.restore();
+    }
     tags.forEach(f => f());
     w.rings.forEach(r => { c.globalAlpha = 1 - r.t; if (r.big) { c.strokeStyle = MINE; c.lineWidth = 8; c.beginPath(); c.arc(r.x, r.y, 40 + r.t * 130, 0, 7); c.stroke(); } label(c, r.text, r.x, r.y - 50 - r.t * 46, r.big ? 40 : 32, '#fff', MINE); c.globalAlpha = 1; });
     c.restore();
@@ -472,7 +593,7 @@
       const sx = (e.x - w.cam.x) * v.s + pw / 2, sy = (e.y - 40 - w.cam.y) * v.s + ph / 2; if (sx > 20 && sx < pw - 20 && sy > 20 && sy < ph - 20) return;
       const an = Math.atan2(sy - ph / 2, sx - pw / 2), x = clamp(sx, 46, pw - 46), y = clamp(sy, 190, ph - 210 < 200 ? ph - 60 : ph - 210); c.save(); c.translate(x, y); c.fillStyle = col; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 21, 0, 7); c.fill(); c.stroke(); c.rotate(an); c.beginPath(); c.moveTo(25, -9); c.lineTo(38, 0); c.lineTo(25, 9); c.closePath(); c.fill(); c.stroke(); c.rotate(-an); c.font = '22px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(txt, 0, 1); c.restore();
     };
-    if (w.chief) point(w.chief, '#c98a14', '👑'); w.rivals.forEach(r => { if (r.mode === 'sneak' || r.mode === 'steal') point(r, '#c93350', '!'); });
+    if (w.chief) point(w.chief, '#c98a14', '👑'); if (w.moon) { const sp = zc(STONES); point({ x: sp.x, y: sp.y + 40 }, '#2b3a80', '🌕'); } w.rivals.forEach(r => { if (r.mode === 'sneak' || r.mode === 'steal') point(r, '#c93350', '!'); });
     if (Math.floor(w.t * 12) !== w.mt) { w.mt = Math.floor(w.t * 12); drawMini(); }
   }
   function drawMini() {
@@ -494,8 +615,9 @@
     w.owner.forEach((o, z) => { if (!o || !w.seen[z]) return; const X = z % COLS, Y = Math.floor(z / COLS), x = X * zw + 2, y = Y * zh + 2, x2 = x + zw - 4, y2 = y + zh - 4; c.strokeStyle = o === 1 ? MINE : RIVAL_COL[o]; c.beginPath(); if (!X || w.owner[z - 1] !== o) { c.moveTo(x, y); c.lineTo(x, y2); } if (X === COLS - 1 || w.owner[z + 1] !== o) { c.moveTo(x2, y); c.lineTo(x2, y2); } if (!Y || w.owner[z - COLS] !== o) { c.moveTo(x, y); c.lineTo(x2, y); } if (Y === ROWS - 1 || w.owner[z + COLS] !== o) { c.moveTo(x, y2); c.lineTo(x2, y2); } c.stroke(); }); c.setLineDash([]);
     const fs = small ? 13 : 19;
     c.save(); c.translate(w.me.x * k, w.me.y * k + 6); const a = small ? .34 : .5; c.scale(w.me.face * a, a); Art.animal(c, w.an, { t: 1 }); c.restore();
-    w.marks.forEach(q => { if (!q.found) return; c.save(); c.translate(q.x * k, q.y * k); const s = (small ? .5 : .8) * (q.kind === 'flower' || q.kind === 'mushroom' || q.kind === 'shell' || q.kind === 'star' || q.kind === 'grass' ? 1.5 : 1); c.scale(s, s); Art.deco(c, q.kind, q.seed); c.restore(); label(c, q.name, clamp(q.x * k, 62, W - 62), q.y * k + fs * .8, fs, '#3a3842', 'rgba(255,255,255,.9)'); });
+    w.marks.forEach(q => { if (!q.found && !q.told) return; c.save(); c.translate(q.x * k, q.y * k); const s = (small ? .5 : .8) * (q.kind === 'flower' || q.kind === 'mushroom' || q.kind === 'shell' || q.kind === 'star' || q.kind === 'grass' ? 1.5 : 1); c.scale(s, s); Art.deco(c, q.kind, q.seed); c.restore(); label(c, q.name, clamp(q.x * k, 62, W - 62), q.y * k + fs * .8, fs, '#3a3842', 'rgba(255,255,255,.9)'); });
     w.rivals.forEach(r => { const zs = w.owner.map((o, z) => o === r.id && w.seen[z] ? zc(z) : null).filter(Boolean); if (zs.length) label(c, r.clan, clamp(zs.reduce((a, p) => a + p.x, 0) / zs.length * k, 48, W - 48), zs.reduce((a, p) => a + p.y, 0) / zs.length * k - zh * .3, fs + 3, '#fff', RIVAL_COL[r.id]); });
+    if (w.seen[STONES]) { const q = zc(STONES); label(c, 'Meeting Stones', q.x * k, q.y * k, fs, '#3a3842', 'rgba(255,255,255,.9)'); }
     const p = zc(DEN); label(c, 'Camp', p.x * k, p.y * k - zh * .3, fs + 3, '#fff', MINE);
     if (w.chief) { c.font = `${fs + 10}px serif`; c.textAlign = 'center'; c.fillText('👑', w.chief.x * k, w.chief.y * k); }
   }
@@ -508,7 +630,7 @@
     if (modalOpen()) { if (e.key === 'Escape' && $('modal-sheet').querySelector('.no, [data-a=back]')) closeModal(); return; }
     if (e.target.tagName === 'INPUT') return;
     if (screen === 'book' && !$('book-spread').hidden && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { $('book-spread').querySelector(e.key === 'ArrowRight' ? '.nx' : '.pv').click(); return; }
-    if (screen === 'roam') { if (KEYMAP[e.key]) { keys.add(KEYMAP[e.key]); e.preventDefault(); } else if (e.key === ' ') { e.preventDefault(); pressMark(); } else if (e.key === 'm' || e.key === 'M') openMapSheet(); }
+    if (screen === 'roam') { if (KEYMAP[e.key]) { keys.add(KEYMAP[e.key]); e.preventDefault(); } else if (e.key === ' ') { e.preventDefault(); pressMark(); } else if (e.key === 'Shift' && !e.repeat) pressStalk(); else if (e.key === 'm' || e.key === 'M') openMapSheet(); }
     else if (screen === 'battle' && /^[1-5]$/.test(e.key)) { const b = $('battle-moves').children[+e.key - 1]; if (b && !b.disabled) b.click(); }
   });
   addEventListener('keyup', e => { if (KEYMAP[e.key]) keys.delete(KEYMAP[e.key]); });
@@ -533,7 +655,7 @@
   const wait = ms => new Promise(r => setTimeout(r, ms));
   function startBattle(r, defending, chief) {
     keys.clear(); finger = fingerEv = null; world.mark = null;
-    const b = Battle.create(world.an, r.an, world.i + 1, !!chief);
+    const b = Battle.create(world.an, r.an, world.i + 1, !!chief, null, world.hp); world.stalk = false; world.leap = null; $('stalk-btn').classList.remove('on');
     battle = { b, r, chief: !!chief, defending, busy: false, t: 0, fx: [], me: { dx: 0, hurt: 0, mouth: 0 }, foe: { dx: 0, hurt: 0, mouth: 0 }, shown: { me: b.me.hp, foe: b.foe.hp }, decos: [-.44, -.3, .28, .45].map((x, k) => ({ x, kind: world.place.deco[k], seed: k })) };
     show('battle'); Snd.call(r.an.id); $('battle-log').textContent = chief ? `The leader wants to battle ${world.clan}!` : defending ? `You caught ${r.clan} on your land!` : `${r.clan} wants you off their land!`; drawBattleUI();
   }
@@ -572,8 +694,9 @@
     B.shown.me = b.me.hp; B.shown.foe = b.foe.hp; B.busy = false; drawBattleUI();
   }
 
-  function backToWorld() { battle = null; world.grace = 3; show('roam'); checkGoals(); }
+  function backToWorld() { battle = null; world.grace = 3; show('roam'); checkGoals(); if (world.hp < .6) setTimeout(() => { if (world && !battle && screen === 'roam') alertMsg(`You are hurt. Rest at camp, or bring a healing herb 🍀 to the medicine ${low(world.an)}.`, 5000); }, 5200); }
   function won(B) {
+    world.hp = Math.max(.25, B.b.me.hp / B.b.me.max);
     snd.win(); const w = world, r = B.r, an = w.an, f = an.steals.food; B.busy = false;
     if (B.chief) return winLevel();
     w.wins++; r.mode = 'flee'; r.t = 0; r.goal = homePoint(r); r.bang = 0;
@@ -587,8 +710,8 @@
   function lost(B) {
     snd.lose(); const w = world, r = B.r; B.busy = false; let msg = 'The leader is still here. Rest a little, then try again!';
     if (!B.chief) { const mine = w.owner.map((o, z) => o === 1 && z !== DEN ? z : -1).filter(z => z >= 0).sort((a, b) => dist(zc(a), zc(r.home)) - dist(zc(b), zc(r.home))); if (w.carry) { msg = `The ${low(r.an)} took the ${w.an.steals.food[0]} you were carrying!`; w.carry = 0; } else msg = takeFromMe(r, mine.length ? mine[0] : DEN); r.mode = 'wander'; r.goal = homePoint(r); }
-    alertMsg('');
-    modal(`<h2>The ${low(r.an)} wins this one</h2><canvas data-an="${w.an.id}" data-hurt="1"></canvas><p>${msg}</p><p>Tip: when it gets ready for a big move, press Dodge. Then it is wobbly and your next hit is super strong.</p><div class="row"><button class="oval go">Back to camp</button></div>`, m => {
+    w.hp = 1; alertMsg('');
+    modal(`<h2>The ${low(r.an)} wins this one</h2><canvas data-an="${w.an.id}" data-hurt="1"></canvas><p>${msg}</p><p>The medicine ${low(w.an)} takes care of you, and you feel strong again.</p><p>Tip: when it gets ready for a big move, press Dodge. Then it is wobbly and your next hit is super strong.</p><div class="row"><button class="oval go">Back to camp</button></div>`, m => {
       on(m, '.go', () => { closeModal(); const d = zc(DEN); w.me.x = d.x + 20; w.me.y = d.y + 72; w.zone = DEN; w.trail = []; w.cam.x = d.x; w.cam.y = d.y; if (w.chief) w.chief.wait = 1; backToWorld(); });
     });
   }

@@ -37,12 +37,13 @@
   }
 
   /* level 1..6; chief = the boss of the place */
-  function create(me, foe, level, chief, rng) {
+  function create(me, foe, level, chief, rng, health) {   // health: 0..1, how hurt you already are
     const b = {
       rng: rng || Math.random, level, chief, turn: 0, team: 0, dodgeRest: 0, over: null,
       me: fighter(me, { hp: 1.1 + .05 * (level - 1), atk: 1 + .045 * (level - 1) }),
       foe: fighter(foe, { hp: (.74 + .055 * level) * (chief ? 1.22 : 1), atk: .92 + .085 * level + (chief ? .05 : 0) })
     };
+    if (health != null) b.me.hp = Math.max(1, Math.round(b.me.max * Math.max(.4, Math.min(1, health))));
     plan(b); return b;
   }
 
