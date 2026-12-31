@@ -67,7 +67,7 @@
     if (battle && battle.busy) return;
     modal(`<h2>What is your name?</h2><input id="nm" maxlength="14" autocomplete="off" value="${esc(S.name)}" aria-label="Your name"><div class="row"><button class="oval go">Save my name</button></div>`, r => {
       const ok = () => { S.name = $('nm').value.trim(); save(); drawName(); closeModal(); };
-      on(r, '.go', ok); $('nm').addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
+      on(r, '.go', ok); $('nm').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
     });
   });
   $('menu-btn').addEventListener('click', () => {
@@ -114,7 +114,7 @@
     modal(`<h2>Name your clan</h2><canvas data-an="${an.id}"></canvas><input id="cn" maxlength="18" autocomplete="off" placeholder="Type a name" value="${esc(S.clan[sec] || '')}" aria-label="Clan name"><div class="ideas">${IDEAS.map(n => `<button data-n="${n}">${n}</button>`).join('')}</div><div class="row"><button class="oval go">This is our name</button></div>`, r => {
       r.querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', () => { snd.tap(); $('cn').value = b.dataset.n; }));
       const ok = () => { S.clan[sec] = $('cn').value.trim().replace(/\s+/g, ' ') || IDEAS[0]; save(); closeModal(); Snd.call(an.id); then(); };
-      on(r, '.go', ok); $('cn').addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
+      on(r, '.go', ok); $('cn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
     });
   }
 
