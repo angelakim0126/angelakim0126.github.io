@@ -239,3 +239,9 @@ h2 { font-size: 2rem; }
   .pad { grid-template-columns: repeat(3, 1fr); gap: 5px; } .pad button { height: 38px; } #ans { height: 46px; line-height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ---- problems to solve, and the jump contest ---- */
+#goals .quest { color: #26497a; max-width: 210px; font-size: 1.2rem; margin-top: 4px; } #map-again[hidden] { display: none; }
+.hush { min-height: 1.5em; color: var(--soft); } .ideas .pick1 { background: var(--yellow); }
+#bar { position: relative; height: 34px; max-width: 520px; margin: 14px auto 4px; border: 2.6px solid var(--pencil); border-radius: 18px; background: linear-gradient(90deg, #f3c9b6, #f7e3a6 28%, #a5d177 42% 58%, #f7e3a6 72%, #f3c9b6); }
+#bar b { position: absolute; top: -5px; width: 40px; height: 40px; margin-left: -20px; border-radius: 50%; border: 2.6px solid var(--pencil); background: radial-gradient(circle at 36% 34%, #fffdf0, #e6dbb4); }

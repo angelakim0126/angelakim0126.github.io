@@ -58,7 +58,13 @@ place, and each animal has its own moves and its own things to steal.
   Meeting Stones, where you can ask for secrets, show your strength, or make a friend.
 - The Moonstone (Iris's idea): after the full moon, the medicine animal asks you to walk her to the
   Moonstone. The Star Ancestors speak in a riddle, she carries it home, and the leader asks what it
-  means. The right answer brings help. The sayings are in `sayings()` in `game.js`.
+  means. Then your clan has to solve the problem (a lost little one, a sick clan, a storm, a hungry
+  neighbor, two angry clans). Some problems need all the clans together: a giant stranger, who can
+  come back in a later level, or a giant rock. `startQuest()` and `stepQuest()` in `game.js`.
+- The full moon gathering changes every time: news, a story, a jump contest, a quarrel to settle,
+  naming a new warrior, or a promise. All the words are in `stories.js`.
+- After all 6 places, "Start a new adventure" plays the mountain again with the same animal and clan,
+  but new neighbors and problems. Finished places can be played again any time.
 - `sound.js`: all music, animal voices and sound effects, made in the browser. No audio files.
 - Art, in the "real nature" style Iris picked: `art/` holds small painted pictures of every animal pose
   and plant, and `sprites.js` lists them. They are made by the scripts in `tools/`, so don't edit

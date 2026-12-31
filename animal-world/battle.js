@@ -66,7 +66,7 @@
     if (A.shaky) acc -= .3; if (D.wobbly) acc = 1;
     if (b.rng() > acc) { ev.push({ type: 'miss', side, move }); A.shaky = 0; return; }
     let d = k.hit * A.atk * (.9 + b.rng() * .2);
-    if (D.wobbly) d *= 1.5; if (A.shaky) d *= .55;
+    if (D.wobbly) d *= 1.5; if (A.shaky) d *= .55; if (move.kind === 'team' && b.allies) d *= 1 + .2 * b.allies;      // other clans help too
     let blocked = false; if (D.guard) { d *= .25; blocked = true; }
     d = Math.max(1, Math.round(d)); D.hp = Math.max(0, D.hp - d);
     ev.push({ type: 'hit', side, move, amount: d, crit: D.wobbly, blocked });
