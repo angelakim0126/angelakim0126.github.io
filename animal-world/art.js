@@ -401,7 +401,82 @@
     if (o.crown) crown(c, 22, y - 32);
   }
 
-  const PLANS = { quad, fish, octopus, turtle, bird, newt, frog };
+  /* ===================================================================== elephant, giraffe, rhino, hippo, zebra */
+  function giant(c, a, o) {
+    const t = o.t || 0, w = o.walk || 0, k = a.kind, L = a.leg, bob = Math.sin(t * 9) * 1.4 * w + Math.sin(t * 2) * .6 * (1 - w), m = o.mouth || 0;
+    const rx = a.rx, ry = a.ry, by = -L - ry * .72 + bob, lw = a.lw, D = a.dark;
+    const leg = (x, ph) => { const sw = Math.sin(t * 9 + ph) * 7 * w, up = Math.max(0, Math.cos(t * 9 + ph)) * 4 * w; return { p: curve(x, by + ry * .3, x + sw * .3, by + ry * .3 + (L * .7), x + sw, -4 - up), x: x + sw, up }; };
+    const foot = l => {
+      const y = -3.4 - l.up;
+      if (k === 'elephant' || k === 'rhino' || k === 'hippo') [-lw * .3, 0, lw * .3].forEach(d => { c.fillStyle = '#efe6d8'; c.fill(ell(l.x + d + 1, y + .8, lw * .15, 2)); });
+      else limb2(c, curve(l.x, y - 3, l.x, y - 1, l.x + .6, y + 1), lw - .5, D);
+    };
+    /* tail */
+    const tx = -rx + 2, wag = Math.sin(t * 3) * 4;
+    limb(c, curve(tx, by - ry * .3, tx - 9, by, tx - 8 + wag, by + ry * .7), 3.6, a.body);
+    if (k !== 'hippo') shape(c, D, ell(tx - 8 + wag, by + ry * .75 + 3, 3.4, 5.4), 2);
+    /* far legs */
+    [[-rx * .5, Math.PI], [rx * .68, 0]].forEach(q => { const l = leg(q[0], q[1]); limb(c, l.p, lw, shade2(a.body, .82)); foot(l); });
+    const body = k === 'rhino' ? blobPath([[-rx - 3, by], [-rx + 3, by - ry * 1.15], [-6, by - ry * 1.02], [16, by - ry * 1.42], [rx + 6, by - ry * .6], [rx + 5, by + ry * .7], [10, by + ry * 1.18], [-rx * .8, by + ry * 1.05]]) : ell(0, by, rx, ry);
+    let hx, hy, head, neck, hr;
+    if (k === 'giraffe') { hx = 40; hy = by - 63 + Math.sin(t * 2) * 1.2; neck = poly([[2, by - ry * .75], [hx - 8, hy + 4], [hx + 5, hy + 8], [rx + 1, by + 2]]); head = blobPath([[hx - 12, hy - 7], [hx, hy - 12], [hx + 13, hy - 7], [hx + 26, hy + 2], [hx + 25, hy + 11], [hx + 10, hy + 11], [hx - 9, hy + 9]]); hr = 11; }
+    else if (k === 'zebra') { hx = 38; hy = by - 27 + Math.sin(t * 2) * .8; neck = poly([[4, by - ry * .8], [hx - 13, hy - 4], [hx + 7, hy + 12], [rx + 1, by + 6]]); head = blobPath([[hx - 14, hy - 9], [hx, hy - 15], [hx + 14, hy - 9], [hx + 27, hy + 5], [hx + 25, hy + 17], [hx + 9, hy + 15], [hx - 11, hy + 10]]); hr = 14; }
+    else if (k === 'elephant') { hx = 36; hy = by - 17 + Math.sin(t * 2) * .8; neck = ell(24, by - 8, 17, 18); head = ell(hx, hy, 20, 20.5); hr = 20; }
+    else if (k === 'rhino') { hx = 45; hy = by - 5 + Math.sin(t * 2) * .8; neck = ell(30, by - 5, 18, 17); head = blobPath([[hx - 19, hy - 12], [hx - 2, hy - 17], [hx + 13, hy - 6], [hx + 27, hy + 1], [hx + 27, hy + 14], [hx + 8, hy + 17], [hx - 17, hy + 12]]); hr = 16; }
+    else { hx = 42; hy = by - 9 + Math.sin(t * 2) * .8; neck = ell(28, by - 3, 17, 18); head = blobPath([[hx - 18, hy - 9], [hx - 5, hy - 19], [hx + 9, hy - 14], [hx + 20, hy - 6], [hx + 32, hy], [hx + 32, hy + 16], [hx + 12, hy + 21], [hx - 15, hy + 14]]); hr = 17; }
+    /* near legs, then everything joined up */
+    const nl = [[-rx * .72, 0], [rx * .42, Math.PI]].map(q => leg(q[0], q[1])); nl.forEach(l => { limb(c, l.p, lw, a.body); foot(l); });
+    if (k === 'zebra' || k === 'giraffe') {   /* mane down the back of the neck */
+      const n = 9, x0 = k === 'zebra' ? hx - 5 : hx - 7, y0 = hy - (k === 'zebra' ? 17 : 6), x1 = 2, y1 = by - ry * .95; for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; limb(c, curve(x + 4, y + 5, x, y, x - 4, y - (k === 'zebra' ? 5 : 1)), 4.4, k === 'zebra' && i % 2 ? '#fff' : D); }
+    }
+    const far = k === 'elephant';
+    if (far) shape(c, shade2(a.body, .82), blobPath([[hx + 8, hy - 16], [hx + 24, hy - 27], [hx + 33, hy - 12], [hx + 24, hy + 6], [hx + 10, hy + 6]]), 2.4);
+    merge(c, a.body, [body, neck, head]); nl.forEach(l => limb2(c, l.p, lw, a.body));
+    inside(c, [body, neck], () => {
+      if (k !== 'zebra') { c.fillStyle = a.belly; c.fill(ell(2, by + ry * 1.05, rx * .8, ry * .42)); }
+      if (k === 'zebra') [-32, -22, -12, -2, 8, 18].forEach((x, i) => line(c, curve(x, by - ry - 3, x + 7 - i, by - 2, x + 1, by + ry + 3), 4, D));
+      if (k === 'zebra') [0, 1, 2, 3].forEach(i => line(c, curve(8 + i * 7, by - 18 - i * 6, 20 + i * 5, by - 12 - i * 6, 28 + i * 4, by - 2 - i * 5), 3.6, D));
+      if (k === 'giraffe') { const sp = [[-27, -5, 6], [-15, -9, 7], [-1, -9, 7], [13, -8, 7], [-21, 5, 6], [-7, 4, 7], [8, 4, 7], [23, 1, 6]]; for (let i = 0; i < 6; i++) sp.push([17 + i * 3.8 - (i % 2) * 5, -20 - i * 7.6, 4.6]); sp.forEach((q, i) => { c.fillStyle = D; c.fill(poly([0, 1, 2, 3, 4].map(j => [q[0] + Math.cos(j * 1.257 + i) * q[2], by + q[1] + Math.sin(j * 1.257 + i) * q[2] * .92]))); }); }
+    });
+    if (k === 'zebra') nl.forEach(l => { c.save(); c.setLineDash([3.6, 5.4]); c.lineCap = 'butt'; c.strokeStyle = D; c.lineWidth = lw; c.stroke(l.p); c.restore(); foot(l); });
+    if (k === 'rhino') { line(c, curve(17, by - ry * 1.2, 11, by, 18, by + ry * .95), 1.9, D); line(c, curve(-17, by - ry * .9, -11, by, -18, by + ry * .9), 1.9, D); }
+    rub(c, [body, neck, head], .3);
+    const ear = (x, y, rw, rh, r) => { shape(c, a.body, ell(x, y, rw, rh, r), 2.3); c.fillStyle = '#e9a2a0'; c.fill(ell(x, y, rw * .45, rh * .6, r)); };
+    let ex = hx + 1, ey = hy - 4, er = 4.6;
+    if (k === 'giraffe') {
+      [[-3], [6]].forEach(q => { limb(c, curve(hx + q[0], hy - 9, hx + q[0], hy - 14, hx + q[0] - 1, hy - 18), 3.4, a.body); shape(c, D, ell(hx + q[0] - 1, hy - 20, 3.4, 3), 2); }); ear(hx - 13, hy - 8, 7, 3.8, .3);
+      inside(c, [head], () => { c.fillStyle = a.belly; c.fill(ell(hx + 23, hy + 7, 10, 8)); }); ex = hx + 5; ey = hy - 3;
+      if (m) shape(c, '#6b4a7c', blobPath([[hx + 18, hy + 8], [hx + 28, hy + 10], [hx + 33, hy + 20 + m * 5], [hx + 26, hy + 18]]), 2); else line(c, curve(hx + 25, hy + 7, hx + 18, hy + 10, hx + 12, hy + 7), 1.9);
+      c.fillStyle = PENCIL; c.fill(ell(hx + 23, hy + 1, 1.5, 1.2));
+    } else if (k === 'zebra') {
+      ear(hx - 7, hy - 19, 4.4, 8.6, -.2); ear(hx + 3, hy - 19, 4.2, 8.4, .25);
+      inside(c, [head], () => { c.fillStyle = D; c.fill(ell(hx + 25, hy + 12, 9, 9)); [[-7, -14, -9, 0, -6, 12], [-1, -15, -2, -8, 1, -5]].forEach(q => line(c, curve(hx + q[0], hy + q[1], hx + q[2], hy + q[3], hx + q[4], hy + q[5]), 3, D)); });
+      ex = hx + 5; ey = hy - 3; if (m) { shape(c, '#b5404f', ell(hx + 16, hy + 15, 7, 2 + m * 5), 2); } c.fillStyle = '#fff'; c.fill(ell(hx + 23, hy + 7, 1.6, 1.3));
+    } else if (k === 'elephant') {
+      const lift = m * 34 + Math.sin(t * 2.4) * 2;
+      if (m) shape(c, '#b5404f', ell(hx + 13, hy + 18, 6, 4 + m * 3), 2);
+      limb(c, curve(hx + 15, hy + 5, hx + 27, hy + 20 - lift * .3, hx + 26, hy + 36 - lift, hx + 27, hy + 47 - lift * 1.3, hx + 36, hy + 43 - lift * 1.5), 10.5, a.body);
+      [[24, 19], [26, 28], [26, 36]].forEach((q, i) => { if (!m) line(c, curve(hx + q[0] - 5, hy + q[1] + 1, hx + q[0], hy + q[1] + 2.4, hx + q[0] + 4.4, hy + q[1]), 1.5, D); });
+      shape(c, '#fffaf0', blobPath([[hx + 7, hy + 11], [hx + 12, hy + 23], [hx + 24, hy + 26], [hx + 14, hy + 13]]), 2.1);
+      const fl = Math.sin(t * 2.6) * 2.4, eP = blobPath([[hx - 6, hy - 17], [hx - 25, hy - 24], [hx - 37 - fl, hy - 7], [hx - 31 - fl, hy + 15], [hx - 15, hy + 19], [hx - 4, hy + 3]]); shape(c, shade2(a.body, .95), eP, 2.6); inside(c, [eP], () => { c.fillStyle = '#e0a5a2'; c.globalAlpha *= .55; c.fill(ell(hx - 20 - fl * .5, hy - 2, 11, 14)); }); rub(c, [eP], .25);
+      ex = hx + 8; ey = hy - 5;
+    } else if (k === 'rhino') {
+      ear(hx - 13, hy - 17, 4.4, 7.4, -.3); ear(hx - 4, hy - 19, 4.2, 7, .2);
+      shape(c, '#e9dfcc', blobPath([[hx + 17, hy + 1], [hx + 24, hy - 9], [hx + 34, hy - 25], [hx + 32, hy - 5], [hx + 29, hy + 4]]), 2.3); shape(c, '#e9dfcc', poly([[hx + 8, hy - 8], [hx + 15, hy - 18], [hx + 17, hy - 3]]), 2.2);
+      if (m) shape(c, '#b5404f', ell(hx + 16, hy + 15, 8, 2.4 + m * 4), 2); else line(c, curve(hx + 26, hy + 10, hx + 18, hy + 14, hx + 9, hy + 10), 2);
+      c.fillStyle = PENCIL; c.fill(ell(hx + 24, hy + 5, 1.7, 1.4)); ex = hx; ey = hy - 2;
+    } else {
+      ear(hx - 11, hy - 17, 4.4, 5, 0); ear(hx + 1, hy - 19, 4.2, 4.8, 0);
+      inside(c, [head], () => { c.fillStyle = a.belly; c.globalAlpha *= .75; c.fill(ell(hx + 22, hy + 14, 17, 9)); });
+      if (m) { shape(c, '#c4566a', blobPath([[hx + 30, hy + 4], [hx + 6, hy + 5], [hx - 1, hy + 12], [hx + 10, hy + 20 + m * 8], [hx + 29, hy + 18 + m * 9]]), 2.4); [[24, 6], [13, 7]].forEach(q => shape(c, '#fffaf0', poly([[hx + q[0], hy + q[1]], [hx + q[0] + 5, hy + q[1]], [hx + q[0] + 2.5, hy + q[1] + 8]]), 1.4)); }
+      else { line(c, curve(hx + 31, hy + 9, hx + 18, hy + 15, hx + 3, hy + 8), 2.2); [[20], [12]].forEach(q => shape(c, '#fffaf0', poly([[hx + q[0], hy + 11], [hx + q[0] + 4, hy + 11], [hx + q[0] + 2, hy + 15.5]]), 1.2)); }
+      [[21], [28]].forEach(q => { c.fillStyle = PENCIL; c.fill(ell(hx + q[0], hy - 2, 1.8, 1.4)); }); ex = hx + 1; ey = hy - 8;
+    }
+    eye(c, ex, ey, er, a.eye, o);
+    if (o.crown) crown(c, hx - 1, hy - (k === 'giraffe' ? 20 : k === 'hippo' || k === 'rhino' ? 17 : k === 'zebra' ? 14 : 19));
+  }
+
+  const PLANS = { quad, fish, octopus, turtle, bird, newt, frog, giant };
   function animal(c, an, o) {
     o = o || {}; const t = o.t || 0;
     const blink = o.blink || ((t + an.name.length * .37) % 4.1) < .12;
@@ -450,7 +525,7 @@
     const w = r.width || +canvas.getAttribute('width'), h = r.height || +canvas.getAttribute('height');
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
     const c = canvas.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
-    const s = Math.min(w / 164, h / 128); c.translate(w / 2 + 9 * s, h - 9 * s); c.scale(s, s);
+    const big = an.art.plan === 'giant', s = Math.min(w / (big ? 142 : 164), h / ((an.art.tall || 128) + (o && o.crown ? 16 : 0))); c.translate(w / 2 + (big ? -15 : 9) * s, h - 9 * s); c.scale(s, s);
     c.fillStyle = 'rgba(50,40,60,.14)'; c.fill(ell(0, 0, 42, 6)); animal(c, an, o || { t: 1 });
   }
 

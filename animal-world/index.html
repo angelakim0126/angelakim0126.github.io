@@ -7,7 +7,7 @@
   <title>Animal World</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🐾%3C/text%3E%3C/svg%3E">
   <link rel="preload" href="fonts/andika-400.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20261230b">
+  <link rel="stylesheet" href="styles.css?v=20261231a">
 </head>
 <body>
 
@@ -45,6 +45,7 @@
       <h1 id="map-section"></h1>
       <canvas id="map-animal" width="230" height="170"></canvas>
       <p id="map-who"></p>
+      <button id="map-clan" class="oval">Name our clan</button>
       <button id="map-change" class="oval">Change animal</button>
       <button id="map-book" class="oval">Things about it</button>
     </aside>
@@ -55,7 +56,7 @@
 <main id="screen-roam" class="screen full">
   <canvas id="roam-canvas" aria-label="The world. Use the arrow keys to walk."></canvas>
   <div id="goals"></div>
-  <canvas id="mini" width="156" height="110" aria-hidden="true"></canvas>
+  <button id="mini" aria-label="Open the big map"><canvas id="mini-canvas" width="156" height="130"></canvas><span>Map</span></button>
   <div id="alert" role="status"></div>
   <button id="mark-btn" class="oval mark">Mark</button>
   <div id="dpad" aria-label="Walk">
@@ -94,10 +95,11 @@
 
 <div id="toast" role="status"></div>
 
-<script src="animals.js?v=20261230b"></script>
-<script src="art.js?v=20261230b"></script>
-<script src="math.js?v=20261230b"></script>
-<script src="battle.js?v=20261230b"></script>
-<script src="game.js?v=20261230b"></script>
+<script src="animals.js?v=20261231a"></script>
+<script src="art.js?v=20261231a"></script>
+<script src="math.js?v=20261231a"></script>
+<script src="sound.js?v=20261231a"></script>
+<script src="battle.js?v=20261231a"></script>
+<script src="game.js?v=20261231a"></script>
 </body>
 </html>

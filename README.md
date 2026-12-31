@@ -45,8 +45,13 @@ Iris drew the design on one sheet of paper: a door from Isa's Mountain, a sectio
 "things about" the animals. Her rules: your pride stays the same while every level is a new
 place, and each animal has its own moves and its own things to steal.
 
-- `animals.js`: the 31 animals (facts, moves, what they steal, photo credits) and the 36 places.
+- `animals.js`: the 37 animals (facts, moves, what they steal, photo credits) and the 42 places.
   To add an animal, add one entry here.
+- Exploring works like clans in an animal adventure book (Iris's idea): name your clan, clear the
+  fog, discover special places, carry food home to camp, and mark borders with scent. Scent fades
+  (`FADE` in `game.js`), so you go on patrol to renew it. Rival clans sneak in where it is weak
+  and turn back where it is strong.
+- `sound.js`: all music, animal voices and sound effects, made in the browser. No audio files.
 - `art.js`: draws every animal and plant. `battle.js`: battle rules. `game.js`: everything else.
 - `math.js`: the brain break. Every 5 minutes of play, one puzzle in the style of AoPS / Beast
   Academy level 3 has to be solved to keep playing. A wrong answer gives a hint; three wrong

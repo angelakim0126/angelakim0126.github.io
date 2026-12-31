@@ -14,6 +14,7 @@
 
   const SECTIONS = [
     { id: 'cats',  name: 'Cat section',   group: 'pride', who: 'cats',           color: '#ffc46b', mark: 'scratches a tree' },
+    { id: 'safari', name: 'Safari section', group: 'herd', who: 'big safari animals', color: '#cfe08a', mark: 'stamps the ground' },
     { id: 'dogs',  name: 'Wolf section',  group: 'pack',  who: 'wolves, foxes and dogs', color: '#b4cbe0', mark: 'leaves its scent' },
     { id: 'bears', name: 'Bear section',  group: 'family', who: 'bears',         color: '#dcb48c', mark: 'rubs its back on a tree' },
     { id: 'ocean', name: 'Ocean section', group: 'pod',   who: 'ocean animals',  color: '#8fcdea', mark: 'patrols the water' },
@@ -94,6 +95,67 @@
         'A tiger lives alone and marks a big territory with scratches and scent.'],
       photo: [T + 'b/b0/Bengal_tiger_%28Panthera_tigris_tigris%29_female_3_crop.jpg/500px-Bengal_tiger_%28Panthera_tigris_tigris%29_female_3_crop.jpg', 'Charles J. Sharp', 'CC BY-SA 4.0', 'Bengal_tiger_(Panthera_tigris_tigris)_female_3_crop.jpg'],
       art: { plan: 'quad', body: '#ee8f3a', belly: '#fff6ea', dark: '#33272a', ear: 'round', tail: 'long', tip: '#33272a', marks: 'stripes', cheeks: '#fff6ea', eye: '#d0a92e', leg: .95, fat: 1.02, muzzle: 'cat' } },
+
+    /* ------------------------------------------------------------- safari */
+    { id: 'elephant', sec: 'safari', name: 'Elephant', stats: [5, 2, 5],
+      moves: [m('Trumpet', 'scare'), m('Trunk Slap', 'quick'), m('Stomp', 'leap')],
+      steals: { food: ['🍉', 'melons'], land: true },
+      home: 'Grasslands and forests of Africa', eats: 'Grass, leaves, bark and fruit', size: 'Up to about 13,000 pounds',
+      power: 'A trunk that can do anything',
+      facts: ['It is the biggest animal that lives on land.',
+        'The trunk has no bones. It can lift a log or pick up one small fruit.',
+        'The oldest, wisest female leads the herd and remembers where to find water.',
+        'It flaps its giant ears to cool down.'],
+      photo: [T + '9/94/178_Male_African_bush_elephant_in_Etosha_National_Park_Photo_by_Giles_Laurent.jpg/500px-178_Male_African_bush_elephant_in_Etosha_National_Park_Photo_by_Giles_Laurent.jpg', 'Giles Laurent', 'CC BY-SA 4.0', '178_Male_African_bush_elephant_in_Etosha_National_Park_Photo_by_Giles_Laurent.jpg'],
+      art: { plan: 'giant', kind: 'elephant', body: '#a3a7b4', belly: '#bfc3cd', dark: '#6b6f7e', leg: 27, rx: 37, ry: 28, lw: 15, eye: '#8a5a2c' } },
+
+    { id: 'giraffe', sec: 'safari', name: 'Giraffe', stats: [4, 4, 3],
+      moves: [m('Neck Swing', 'strong'), m('Hoof Tap', 'quick'), m('Mega Kick', 'leap')],
+      steals: { food: ['🍃', 'leaves'], land: false },
+      home: 'Grasslands of Africa', eats: 'Leaves, mostly from acacia trees', size: 'Up to 18 feet tall',
+      power: 'Tallest animal in the world',
+      facts: ['A giraffe has the same number of neck bones as you: seven! Each one is just very long.',
+        'Its dark purple tongue is about 18 inches long.',
+        'No two giraffes have the same pattern of patches.',
+        'A baby drops about 6 feet to the ground when it is born, and stands up within an hour or so.'],
+      photo: [T + '9/9e/Giraffe_Mikumi_National_Park.jpg/500px-Giraffe_Mikumi_National_Park.jpg', 'Muhammad Mahdi Karim', 'GFDL 1.2', 'Giraffe_Mikumi_National_Park.jpg'],
+      art: { plan: 'giant', kind: 'giraffe', body: '#f3cd7c', belly: '#fdf0d0', dark: '#a8652f', leg: 36, rx: 30, ry: 16, lw: 8, tall: 152, eye: '#5a3a20' } },
+
+    { id: 'rhino', sec: 'safari', name: 'Rhino', stats: [5, 3, 5],
+      moves: [m('Horn Charge', 'leap'), m('Horn Poke', 'strong'), m('Snort', 'scare')],
+      steals: { food: ['🌾', 'grass'], land: true },
+      home: 'Grasslands of Africa', eats: 'Grass', size: '4,000 to 5,000 pounds or more',
+      power: 'A horn like a sword',
+      facts: ['Its horn is made of keratin, the same stuff as your fingernails.',
+        'A rhino cannot see very well, but it hears and smells very well.',
+        'Rolling in mud works like sunscreen and bug spray.',
+        'A male white rhino marks his territory with big piles of poop!'],
+      photo: [T + '2/28/109_Male_White_rhinoceros_walking_in_the_Kalahari_Desert_of_Namibia_Photo_by_Giles_Laurent.jpg/500px-109_Male_White_rhinoceros_walking_in_the_Kalahari_Desert_of_Namibia_Photo_by_Giles_Laurent.jpg', 'Giles Laurent', 'CC BY-SA 4.0', '109_Male_White_rhinoceros_walking_in_the_Kalahari_Desert_of_Namibia_Photo_by_Giles_Laurent.jpg'],
+      art: { plan: 'giant', kind: 'rhino', body: '#b3aba2', belly: '#cfc8bf', dark: '#7d756c', leg: 19, rx: 37, ry: 22, lw: 13.5, eye: '#4a3222' } },
+
+    { id: 'hippo', sec: 'safari', name: 'Hippo', stats: [5, 2, 5],
+      moves: [m('Giant Chomp', 'strong'), m('Big Splash', 'grab'), m('Belly Bump', 'quick')],
+      steals: { food: ['🌾', 'grass'], land: true },
+      home: 'Rivers and lakes in Africa', eats: 'Grass, at night', size: '3,000 to 8,000 pounds',
+      power: 'A huge mouth',
+      facts: ['A hippo does not really swim. It walks and bounces along the bottom of the river.',
+        'Its skin makes a red, oily goo that works like sunscreen.',
+        'It stays in the water all day to keep cool, then comes out at night to eat.',
+        'A male hippo guards his own piece of the river.'],
+      photo: [T + 'f/f2/Portrait_Hippopotamus_in_the_water.jpg/500px-Portrait_Hippopotamus_in_the_water.jpg', 'Muhammad Mahdi Karim', 'CC BY-SA 4.0', 'Portrait_Hippopotamus_in_the_water.jpg'],
+      art: { plan: 'giant', kind: 'hippo', body: '#a98fa6', belly: '#e8bcc4', dark: '#75607a', leg: 14, rx: 38, ry: 24, lw: 14, eye: '#3a2a20' } },
+
+    { id: 'zebra', sec: 'safari', name: 'Zebra', stats: [3, 5, 3],
+      moves: [m('Back Kick', 'leap'), m('Bite', 'strong'), m('Stripe Dazzle', 'scare')],
+      steals: { food: ['🌾', 'grass'], land: true },
+      home: 'Grasslands of Africa', eats: 'Mostly grass', size: 'About 500 to 800 pounds',
+      power: 'Dazzling stripes',
+      facts: ['Every zebra has its own stripe pattern, like a fingerprint.',
+        'Scientists found that stripes make it hard for biting flies to land.',
+        'A zebra can sleep standing up.',
+        'When there is danger, a zebra family stays close together.'],
+      photo: [T + '4/45/Equus_quagga_burchellii_-_Etosha%2C_2014.jpg/500px-Equus_quagga_burchellii_-_Etosha%2C_2014.jpg', 'Yathin S Krishnappa', 'CC BY-SA 3.0', 'Equus_quagga_burchellii_-_Etosha,_2014.jpg'],
+      art: { plan: 'giant', kind: 'zebra', body: '#fbfaf7', belly: '#ffffff', dark: '#35323b', leg: 27, rx: 33, ry: 18, lw: 9.5, eye: '#4a3222' } },
 
     /* ---------------------------------------------------- wolves and foxes */
     { id: 'wolf', sec: 'dogs', name: 'Gray Wolf', stats: [4, 4, 3],
@@ -278,6 +340,18 @@
       photo: [T + 'a/a3/Green_sea_turtle_%28Chelonia_mydas%29_Moorea.jpg/500px-Green_sea_turtle_%28Chelonia_mydas%29_Moorea.jpg', 'Charles J. Sharp', 'CC BY-SA 4.0', 'Green_sea_turtle_(Chelonia_mydas)_Moorea.jpg'],
       art: { plan: 'turtle', body: '#8fb27a', belly: '#f3e9c2', dark: '#55703f', shell: '#9b7b46', shellDark: '#6a5230', flippers: true } },
 
+    { id: 'seaotter', sec: 'ocean', name: 'Sea Otter', stats: [2, 4, 3],
+      moves: [m('Rock Smash', 'strong'), m('Kelp Wrap', 'grab'), m('Paw Slap', 'quick')],
+      steals: { food: ['🦪', 'clams'], land: true },
+      home: 'Kelp forests in the North Pacific', eats: 'Clams, crabs and sea urchins', size: '30 to 100 pounds',
+      power: 'Uses tools',
+      facts: ['It has the thickest fur of any animal in the world.',
+        'It floats on its back and cracks shells open with a rock.',
+        'It wraps itself in kelp before a nap, so it does not float away.',
+        'Under each arm it has a loose pocket of skin for carrying food.'],
+      photo: [T + '0/02/Sea_Otter_%28Enhydra_lutris%29_%2825169790524%29_crop.jpg/500px-Sea_Otter_%28Enhydra_lutris%29_%2825169790524%29_crop.jpg', 'Marshal Hedin', 'CC BY-SA 2.0', 'Sea_Otter_(Enhydra_lutris)_(25169790524)_crop.jpg'],
+      art: { plan: 'quad', body: '#6f4f3e', belly: '#a98468', dark: '#432e24', ear: 'tiny', tail: 'thick', marks: 'none', ruff: '#e9d8c0', cheeks: '#e9d8c0', eye: '#1f1612', leg: .5, fat: .98, muzzle: 'bear', muz: '#f3e6d2', head: 1.04, paw: 1.25 } },
+
     /* --------------------------------------------------------------- birds */
     { id: 'baldeagle', sec: 'birds', name: 'Bald Eagle', stats: [4, 4, 3],
       moves: [m('Talon Grab', 'grab'), m('Dive', 'leap'), m('Peck', 'quick')],
@@ -412,9 +486,17 @@
       P('Sunny Backyard',   '#a9d17c', '#97c369', '#cdeafc', ['flower', 'bush', 'tree', 'grass'], ['redfox', 'raven', 'housecat'], 'redfox'),
       P('Whispering Woods', '#86b56b', '#76a55d', '#cfe8dc', ['tree', 'tree', 'mushroom', 'bush'], ['lynx', 'hornedowl', 'redfox'], 'blackbear'),
       P('Green Jungle',     '#5fa866', '#4f985a', '#c9efd6', ['palm', 'fern', 'fern', 'flower'], ['tiger', 'panda', 'raven'], 'tiger'),
-      P('Golden Savanna',   '#e3c36c', '#d6b45b', '#fdebc0', ['acacia', 'grass', 'grass', 'rock'], ['cheetah', 'lion', 'fennec'], 'lion'),
+      P('Golden Savanna',   '#e3c36c', '#d6b45b', '#fdebc0', ['acacia', 'grass', 'grass', 'rock'], ['cheetah', 'rhino', 'zebra'], 'lion'),
       P('Red Canyon',       '#dd9a6c', '#cf8a5c', '#fbd9bd', ['rock', 'cactus', 'rock', 'grass'], ['wolf', 'baldeagle', 'cheetah'], 'brownbear'),
       P('Snowy Peaks',      '#e6eef5', '#d6e2ec', '#c4d9ec', ['snowpine', 'rock', 'snowpine', 'ice'], ['snowleopard', 'wolf', 'snowyowl'], 'snowleopard')
+    ],
+    safari: [
+      P('Golden Savanna',   '#e3c36c', '#d6b45b', '#fdebc0', ['acacia', 'grass', 'grass', 'rock'], ['zebra', 'cheetah', 'giraffe'], 'zebra'),
+      P('Muddy Waterhole',  '#c9a877', '#ba9868', '#f3e3c8', ['reed', 'rock', 'grass', 'reed'], ['hippo', 'raven', 'zebra'], 'hippo'),
+      P('Acacia Woods',     '#b5c46c', '#a5b55d', '#e4efcb', ['acacia', 'acacia', 'bush', 'grass'], ['giraffe', 'housecat', 'elephant'], 'giraffe'),
+      P('The Great River',  '#8dc3b4', '#7cb4a5', '#cfeaf2', ['reed', 'palm', 'lily', 'reed'], ['hippo', 'otter', 'lion'], 'lion'),
+      P('Dusty Plains',     '#ddab74', '#cf9c65', '#fbe0c0', ['rock', 'cactus', 'grass', 'rock'], ['rhino', 'fennec', 'cheetah'], 'rhino'),
+      P('Snowcap Mountain', '#c4cdb4', '#b4bea4', '#d3e6f2', ['pine', 'rock', 'flower', 'ice'], ['elephant', 'lion', 'baldeagle'], 'elephant')
     ],
     dogs: [
       P('Flower Meadow',    '#b2d67f', '#a1c96d', '#d3ecfb', ['flower', 'flower', 'grass', 'bush'], ['housecat', 'redfox', 'raven'], 'lynx'),
@@ -435,7 +517,7 @@
     ocean: [
       P('Sandy Shallows',   '#9fdbe0', '#8ecfd6', '#d6f5f7', ['shell', 'seaweed', 'star', 'rock'], ['octopus', 'seaturtle', 'dolphin'], 'seaturtle'),
       P('Coral Reef',       '#74c9d6', '#63bccb', '#c4eef4', ['coral', 'coral', 'star', 'seaweed'], ['octopus', 'hammerhead', 'seaturtle'], 'octopus'),
-      P('Kelp Forest',      '#5faea0', '#509f92', '#bfe6da', ['kelp', 'kelp', 'rock', 'shell'], ['dolphin', 'octopus', 'whiteshark'], 'dolphin'),
+      P('Kelp Forest',      '#5faea0', '#509f92', '#bfe6da', ['kelp', 'kelp', 'rock', 'shell'], ['seaotter', 'octopus', 'whiteshark'], 'dolphin'),
       P('Shipwreck Bay',    '#5a9fc0', '#4c90b2', '#bfdff0', ['barrel', 'coral', 'rock', 'seaweed'], ['hammerhead', 'octopus', 'dolphin'], 'hammerhead'),
       P('The Deep Blue',    '#3f77ad', '#356a9e', '#9cc3e4', ['bubbles', 'rock', 'coral', 'bubbles'], ['whiteshark', 'hammerhead', 'octopus'], 'whiteshark'),
       P('Icy Sea',          '#a9d3ea', '#97c5e0', '#dcf0fa', ['ice', 'ice', 'bubbles', 'rock'], ['orca', 'whiteshark', 'dolphin'], 'orca')
