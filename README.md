@@ -87,5 +87,6 @@ Linked from George's Game Hub. Three tabs:
 - **Past tests**: timers and answer sheets. Problems are not stored here, only links to the official
   booklets on mathcounts.org, answers, and a short description of each skill (`tests.js`).
   2024 to 2026 grade themselves. 2022 and 2023 link to the official key.
+- **Play music** (`music.js`): plays a pasted YouTube or YouTube Music link in YouTube's player. Links are saved in the browser.
 - **Missed**: saved in the browser. "Copy" moves the list to a private Claude page that writes similar
   questions. That page uses its own copies of `tests.js` and `questions.js`, so update both together.

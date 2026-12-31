@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MATHCOUNTS Prep</title>
-  <link rel="stylesheet" href="style.css?v=2" />
+  <link rel="stylesheet" href="style.css?v=3" />
 </head>
 <body>
   <header class="top" id="top">
-    <a class="back" href="../gaminghub/">← George's Game Hub</a>
+    <div class="toprow"><a class="back" href="../gaminghub/">← George's Game Hub</a><button class="btn" id="musicBtn" aria-controls="music">Play music</button></div>
     <h1>MATHCOUNTS Prep</h1>
     <nav id="tabs" aria-label="Sections">
       <a href="#countdown">Countdown</a>
@@ -18,8 +18,23 @@
   </header>
   <main id="view"></main>
   <footer id="foot">Made by Mom · Countdown questions are original. Past tests open on mathcounts.org and belong to the MATHCOUNTS Foundation, which has nothing to do with this page.</footer>
+  <aside id="music" aria-label="Music" hidden>
+    <div class="mhead"><b id="mNow"></b><span><a id="mOut" href="https://music.youtube.com/" target="_blank" rel="noopener">Open in YouTube Music ↗</a><button class="lnk" id="mStop" type="button">Stop</button></span></div>
+    <form id="mForm" hidden>
+      <div id="mList"></div>
+      <label for="mLink">Paste a YouTube Music or YouTube link</label>
+      <input type="text" id="mLink" autocomplete="off" placeholder="https://music.youtube.com/playlist?list=…">
+      <label for="mName">Name it (optional)</label>
+      <input type="text" id="mName" autocomplete="off" placeholder="Focus mix">
+      <p id="mErr" role="status"></p>
+      <button class="btn go">Save and play</button>
+      <p class="small soft">In YouTube Music, open a playlist, press Share, then Copy link. It has to be Public or Unlisted.</p>
+    </form>
+    <div id="mPlayer" hidden></div>
+  </aside>
   <script src="tests.js?v=1"></script>
   <script src="questions.js?v=1"></script>
   <script src="app.js?v=1"></script>
+  <script src="music.js?v=1"></script>
 </body>
 </html>
