@@ -30,6 +30,7 @@
   const blank = () => ({ name: '', muted: false, sec: null, animal: {}, done: {}, playMs: 0, skill: 2, solved: 0, recent: [], seenHelp: false, seenClan: false, seenMoon: false, music: true, clan: {} });
   let S = blank();
   try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { }
+  if (S.mathVer !== 2) { S.mathVer = 2; S.skill = 1; S.recent = []; }      // new, friendlier puzzles: start gently again
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
   const doneIn = s => S.done[s] || 0;             // how many places this section has won
 
@@ -783,16 +784,17 @@
   }
 
   /* =======================================================================  the brain break  */
-  let puzzle = null, tries = 0, typed = '', solvedNow = false;
+  let peek = false, puzzle = null, tries = 0, typed = '', solvedNow = false;
   const brainOpen = () => $('brain').classList.contains('active');
-  function newPuzzle() { puzzle = window.Puzzles.make(S.skill, S.recent); S.recent = [puzzle.maker].concat(S.recent).slice(0, 7); tries = 0; typed = ''; solvedNow = false; save(); }
+  function newPuzzle() { puzzle = window.Puzzles.make(S.skill, S.recent); S.recent = [puzzle.maker].concat(S.recent).slice(0, 7); tries = 0; peek = false; typed = ''; solvedNow = false; save(); }
   function openBrain() { keys.clear(); finger = fingerEv = null; newPuzzle(); $('brain').classList.add('active'); drawBrain(); snd.brain(); Snd.hush(true); if (document.activeElement) document.activeElement.blur(); }
   function drawBrain(state) {
     const p = puzzle, pad = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0'], how = `<ol>${p.how.map(h => `<li>${h}</li>`).join('')}</ol>`;
     let note = '', right;
     if (state === 'right') note = `<div class="note good"><h3>Yes, ${p.a}! Here is one way to think about it:</h3>${how}</div>`;
     else if (state === 'show') note = `<div class="note"><h3>That was a tricky one. The answer is ${p.a}.</h3>${how}</div>`;
-    else if (tries) note = `<div class="note"><h3>Not yet. Here is a hint:</h3><p>${p.hint}</p></div>`;
+    else if (tries || peek) note = `<div class="note"><h3>${tries ? 'Not yet. Here is a hint:' : 'Here is a hint:'}</h3><p>${p.hint}</p></div>`;
+    else note = '<p class="ask"><button class="oval small" data-a="hint">Give me a hint</button></p>';
     if (state === 'right') right = `<div class="col"><button class="oval go big" data-a="play">Keep playing</button><button class="oval" data-a="stop">Stop for today</button></div>`;
     else if (state === 'show') right = `<div class="col"><button class="oval go big" data-a="again">Try a new one</button></div>`;
     else right = `<output id="ans" aria-label="Your answer">${typed || '?'}</output><div class="pad">${pad.map(k => `<button data-k="${k}"${k === 'del' ? ' aria-label="Erase"' : ''}>${k === 'del' ? '⌫' : k}</button>`).join('')}<button class="check" data-k="ok">Check</button></div>`;
@@ -800,6 +802,7 @@
     const r = $('brain-sheet'); r.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => brainPress(b.dataset.k)));
     on(r, '[data-a=play]', () => { $('brain').classList.remove('active'); Snd.hush(false); touch(); if (battle && !battle.b.over && screen === 'battle') drawBattleUI(); });
     on(r, '[data-a=stop]', () => { save(); location.href = '../'; });
+    on(r, '[data-a=hint]', () => { peek = true; drawBrain(); });
     on(r, '[data-a=again]', () => { newPuzzle(); drawBrain(); });
     if (state === 'show' && note) r.querySelector('.note').scrollIntoView({ block: 'nearest' });
   }
@@ -815,10 +818,10 @@
   function brainCheck() {
     if (!typed || !$('ans')) return;
     if (+typed === puzzle.a) {
-      solvedNow = true; S.solved++; S.skill = clamp(S.skill + (tries === 0 ? .7 : tries === 1 ? .1 : -.2), 0, 10); S.playMs = 0; save(); snd.right(); drawBrain('right'); return;
+      solvedNow = true; S.solved++; S.skill = clamp(S.skill + (tries === 0 && !peek ? .5 : tries <= 1 ? .1 : -.3), 0, 10); S.playMs = 0; save(); snd.right(); drawBrain('right'); return;
     }
     tries++; typed = ''; snd.wrong();
-    if (tries >= 3) { solvedNow = true; S.skill = clamp(S.skill - .8, 0, 10); save(); drawBrain('show'); }   // no luck by guessing: see how it works, then a new one
+    if (tries >= 3) { solvedNow = true; S.skill = clamp(S.skill - 1, 0, 10); save(); drawBrain('show'); }   // no luck by guessing: see how it works, then a new one
     else { drawBrain(); $('ans').classList.add('no'); }
   }
 
