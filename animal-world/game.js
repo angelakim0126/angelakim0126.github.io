@@ -157,35 +157,45 @@
     const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); return { c, w: r.width, h: r.height };
   }
   function drawMountain(sec) {
+    const { c, w, h } = fit($('map-canvas')); if (!w) return; c.clearRect(0, 0, w, h); const water = sec === 'ocean';
+    Art.load([], [...new Set([].concat(...PLACES[sec].map(p => p.deco)))]).then(() => { if (screen === 'map' && S.sec === sec) paintMountain(sec, water); }); paintMountain(sec, water);
+  }
+  function paintMountain(sec, water) {
     const { c, w, h } = fit($('map-canvas')); c.clearRect(0, 0, w, h);
     const half = y => (.13 + .325 * Math.pow(clamp((y / h - .02) / .98, 0, 1), .8)) * w, mid = w * .48;
-    const edge = (y, side) => mid + side * half(y) + Math.sin(y * .045 + side) * 7;
-    const top = i => h * (SPOTS[i][1] - 9.6) / 100;
+    const edge = (y, side) => mid + side * half(y) + Math.sin(y * .045 + side) * 7 + Math.sin(y * .13 + side * 2) * 3;
+    const top = i => h * (SPOTS[i][1] - 9.6) / 100, land = new Path2D();
+    Art.shade(c, mid, h - 8, w * .52, 16, .4);
     for (let i = 5; i >= 0; i--) {
-      const p = PLACES[sec][i], y0 = i === 5 ? h * .062 : top(i), y1 = i ? top(i - 1) + 14 : h - 3;
-      const path = new Path2D(); path.moveTo(edge(y0, -1), y0);
-      if (i === 5) path.quadraticCurveTo(mid, y0 - 26, edge(y0, 1), y0);
-      else for (let k = 1; k <= 12; k++) { const x = edge(y0, -1) + (edge(y0, 1) - edge(y0, -1)) * k / 12; path.lineTo(x, y0 + Math.sin(k * 1.7 + i * 2) * 6); }
-      for (let y = y0; y <= y1; y += 12) path.lineTo(edge(y, 1), y);
-      path.lineTo(edge(y1, 1), y1); path.lineTo(edge(y1, -1), y1); for (let y = y1; y >= y0; y -= 12) path.lineTo(edge(y, -1), y); path.closePath();
-      c.fillStyle = p.ground; c.fill(path); Art.rub(c, [path], .42); c.lineJoin = 'round'; c.lineWidth = 2.8; c.strokeStyle = Art.PENCIL; c.stroke(path);
+      const p = PLACES[sec][i], y0 = i === 5 ? h * .062 : top(i), y1 = i ? top(i - 1) + 22 : h - 6, type = Art.terrain(p, water);
+      const path = new Path2D(), up = [[edge(y0, -1), y0]]; path.moveTo(edge(y0, -1), y0);
+      if (i === 5) path.quadraticCurveTo(mid - w * .05, y0 - 34, mid, y0 - 22), path.quadraticCurveTo(mid + w * .06, y0 - 14, edge(y0, 1), y0);
+      else for (let k = 1; k <= 24; k++) { const x = edge(y0, -1) + (edge(y0, 1) - edge(y0, -1)) * k / 24, y = y0 + Math.sin(k * .85 + i * 2) * 6 + Math.sin(k * 2.3 + i) * 2.5; path.lineTo(x, y); up.push([x, y]); }
+      for (let y = y0; y <= y1; y += 8) path.lineTo(edge(y, 1), y);
+      path.lineTo(edge(y1, 1), y1); path.lineTo(edge(y1, -1), y1); for (let y = y1; y >= y0; y -= 8) path.lineTo(edge(y, -1), y); path.closePath(); land.addPath(path);
+      c.save(); c.clip(path); c.translate(0, y0 - 40); Art.ground(c, w, y1 - y0 + 44, p, type, { scale: Math.min(.8, w / 760), seed: 40 + i * 13 }); c.restore();
+      if (i < 5) { c.save(); c.clip(path); c.lineJoin = 'round'; [[13, .1], [6, .16]].forEach(q => { c.strokeStyle = `rgba(28,22,14,${q[1]})`; c.lineWidth = q[0]; c.beginPath(); up.forEach((v, k) => k ? c.lineTo(v[0], v[1]) : c.moveTo(v[0], v[1])); c.stroke(); }); c.restore(); }
     }
+    /* sunlight from the left, shade on the right */
+    c.save(); c.clip(land); const g = c.createLinearGradient(mid - w * .42, 0, mid + w * .46, 0); g.addColorStop(0, 'rgba(255,240,196,.26)'); g.addColorStop(.42, 'rgba(255,240,196,0)'); g.addColorStop(.6, 'rgba(24,24,50,0)'); g.addColorStop(1, 'rgba(24,24,50,.46)'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.restore();
+    const sc = .62 * clamp(w / 560, .62, 1.1);
     for (let i = 5; i >= 0; i--) {
       const p = PLACES[sec][i], y = h * SPOTS[i][1] / 100, hw = half(y);
-      [[-.76, 12], [-.52, -4], [.62, -2], [.86, 14]].forEach((q, k) => {
+      [[-.86, -10, .8], [.9, -12, .8], [-.7, 6, .92], [.72, 4, .92], [-.5, -8, .85], [.5, -12, .85], [-.88, 22, 1], [.86, 22, 1]].forEach((q, k) => {
         const x = mid + q[0] * hw; if (Math.abs(x - w * SPOTS[i][0] / 100 - (q[0] > 0 ? 60 : 0)) < 78) return;
-        c.save(); c.translate(x, y + q[1] + 14); const sc = .72 * Math.min(1, w / 520); c.scale(sc, sc); Art.deco(c, p.deco[k], k + i); c.restore();
+        c.save(); c.translate(x, y + q[1] + 14); Art.shade(c, 0, 0, 20 * sc, 5 * sc, .4); c.scale(sc * q[2], sc * q[2]); Art.deco(c, p.deco[k % p.deco.length], k + i); c.restore();
       });
     }
     /* flag at the very top */
-    c.save(); c.translate(mid, h * .062 - 12); c.lineWidth = 3.4; c.strokeStyle = Art.PENCIL; c.fillStyle = doneIn(sec) >= 6 ? '#ffd766' : '#f58fae'; c.beginPath(); c.moveTo(0, 4); c.lineTo(0, -20); c.lineTo(24, -13); c.lineTo(0, -5); c.fill(); c.stroke(); c.restore();
+    c.save(); c.translate(mid, h * .062 - 18); c.lineWidth = 3; c.lineCap = 'round'; c.strokeStyle = '#6a4c34'; c.fillStyle = doneIn(sec) >= 6 ? '#e0b040' : '#b8485e'; c.beginPath(); c.moveTo(0, -22); c.quadraticCurveTo(12, -26, 25, -15); c.quadraticCurveTo(12, -14, 0, -6); c.fill(); c.beginPath(); c.moveTo(0, 5); c.lineTo(0, -23); c.stroke(); c.restore();
   }
 
   /* =======================================================================  a level: explore and mark  */
   const COLS = 6, ROWS = 5, ZW = 300, ZH = 250, WW = COLS * ZW, WH = ROWS * ZH, DEN = 24;   // den = bottom-left zone
-  const MINE = '#f0407f', RIVAL_COL = [null, null, '#6a45b5', '#20508f', '#b5491c'], TINT = [null, '#ffb0cd', '#cdb9f3', '#a5c6f0', '#f7bd98'];
+  const MINE = '#f0407f', RIVAL_COL = [null, null, '#6a45b5', '#20508f', '#b5491c'];
   const GOAL_LAND = [8, 9, 10, 11, 12, 13], GOAL_FOOD = [4, 6, 7, 8, 9, 10], GOAL_WINS = [1, 2, 2, 3, 3, 4], GOAL_FINDS = [2, 2, 3, 3, 4, 4];
   const CARRY = 4, FADE = [360, 340, 320, 300, 280, 260];
+  const ROCKZ = 5, STAR_AT = 40;                              // the Moonstone's piece of land; seconds after the full moon until the medicine animal wants to go there
   const STONES = 14, MOON_AT = 45, MOON_LONG = 75;            // where the clans meet; seconds until the full moon; how long it stays      // food you can carry; seconds until a scent is gone
   const START = { 2: [0, 1, 6, 7, 2, 12], 3: [4, 5, 10, 11, 3, 9], 4: [22, 23, 28, 29, 17, 27] };       // which zones each rival starts with
   const zoneAt = (x, y) => clamp(Math.floor(y / ZH), 0, ROWS - 1) * COLS + clamp(Math.floor(x / ZW), 0, COLS - 1);
@@ -206,11 +216,11 @@
   function introLevel(i) {
     if (!S.clan[S.sec]) return nameClan(S.sec, () => { openMap(S.sec); introLevel(i); });   // older saves have no clan name yet
     const p = PLACES[S.sec][i], an = byId[S.animal[S.sec]], chief = byId[p.chief], food = an.steals.food;
-    const help = !S.seenClan, fresh = !S.seenMoon;
+    const help = !S.seenClan, fresh = !S.seenMoon; Art.load([an.id, p.chief, ...p.rivals], [...p.deco, 'rock', 'bush', 'stone', 'moonstone']);
     modal(`<h2>${p.name}</h2><canvas data-an="${p.chief}" data-crown="1"></canvas>
       <ul><li>Mark <b>${GOAL_LAND[i]}</b> pieces of land for ${esc(clanOf(S.sec))}.</li><li>${foodWay(food[0], S.sec === 'ocean') === 'grow' ? 'Gather' : 'Hunt'} <b>${GOAL_FOOD[i]}</b> ${food[1]} ${food[0]} for camp.</li><li>Discover <b>${GOAL_FINDS[i]}</b> special places.</li><li>Win <b>${GOAL_WINS[i]}</b> ${GOAL_WINS[i] === 1 ? 'battle' : 'battles'}.</li><li>Then beat the leader, a big ${low(chief)}!</li></ul>
       ${help ? `<div class="tips"><p><b>Explore.</b> Fog covers land you have not visited.</p><p><b>Mark borders.</b> Your scent fades. Go on patrol and press Renew, or other clans will sneak in.</p><p><b>Smell other clans.</b> Cross their border and they will come to battle you.</p></div>` : ''}
-      ${fresh ? `<div class="tips new"><p><b>Hunt.</b> Prey can hear you. Press Stalk to creep up, then Pounce!</p><p><b>Heal.</b> Battles hurt. Find healing herbs 🍀 and take them to the medicine ${low(an)} at camp.</p><p><b>Full moon.</b> When the moon is full, all the clans meet in peace.</p></div>` : ''}
+      ${fresh ? `<div class="tips new"><p><b>Hunt.</b> Prey can hear you. Press Stalk to creep up, then Pounce!</p><p><b>Heal.</b> Battles hurt. Find healing herbs 🍀 and take them to the medicine ${low(an)} at camp.</p><p><b>Full moon.</b> When the moon is full, all the clans meet in peace.</p><p><b>The Moonstone.</b> One night your medicine ${low(an)} will ask you to walk with her to the Moonstone, to hear the Star Ancestors.</p></div>` : ''}
       <div class="row"><button class="oval go big">Go</button><button class="oval no">Not yet</button></div>`, r => {
       on(r, '.go', () => { closeModal(); S.seenHelp = S.seenClan = S.seenMoon = true; save(); startLevel(i); }); on(r, '.no', closeModal);
     });
@@ -227,30 +237,22 @@
       return { an: byId[id], clan: names[k], id: me, x: h.x, y: h.y, home: START[me][0], face: 1, mode: 'wander', t: rand(0, 2), goal: null, walk: 0, bang: 0 };
     });
     /* special places to discover, each in a different piece of land away from camp */
-    const words = WORDS.slice().sort(() => Math.random() - .5), far = owner.map((o, z) => z).filter(z => z !== DEN && z !== STONES && !next2(DEN).includes(z)).sort(() => Math.random() - .5);
+    const words = WORDS.slice().sort(() => Math.random() - .5), far = owner.map((o, z) => z).filter(z => z !== DEN && z !== STONES && z !== ROCKZ && !next2(DEN).includes(z)).sort(() => Math.random() - .5);
     const kinds = [...new Set(place.deco)].filter(k => k !== 'grass'); if (kinds.length < 3) kinds.push('rock');
     const marks = []; for (const z of far) { if (marks.length === Math.max(4, GOAL_FINDS[i] + 1)) break; if (marks.some(m => next2(m.z).includes(z))) continue; const c = zc(z), kind = kinds[marks.length % kinds.length]; marks.push({ z, x: c.x - 78, y: c.y - 24, kind, seed: marks.length, name: `${words[marks.length]} ${LAND[kind]}`, found: false }); }
-    const decos = []; for (let z = 0; z < COLS * ROWS; z++) { const c = zc(z); for (let k = 0; k < 3; k++) { let x, y, n = 0; do { x = c.x + rand(-ZW / 2 + 26, ZW / 2 - 26); y = c.y + rand(-ZH / 2 + 34, ZH / 2 - 12); } while (++n < 12 && (Math.hypot(x - c.x, (y - c.y) * 1.2) < (z === DEN ? 125 : z === STONES ? 118 : 66) || marks.some(q => Math.hypot(q.x - x, q.y - y) < 74) || decos.some(q => Math.hypot(q.x - x, q.y - y) < 48))); decos.push({ x, y, kind: choice(place.deco), seed: Math.floor(rand(0, 12)) }); } }
+    const decos = []; for (let z = 0; z < COLS * ROWS; z++) { const c = zc(z); for (let k = 0; k < 3; k++) { let x, y, n = 0; do { x = c.x + rand(-ZW / 2 + 26, ZW / 2 - 26); y = c.y + rand(-ZH / 2 + 34, ZH / 2 - 12); } while (++n < 12 && (Math.hypot(x - c.x, (y - c.y) * 1.2) < (z === DEN ? 125 : z === STONES || z === ROCKZ ? 118 : 66) || marks.some(q => Math.hypot(q.x - x, q.y - y) < 74) || decos.some(q => Math.hypot(q.x - x, q.y - y) < 48))); decos.push({ x, y, kind: choice(place.deco), seed: Math.floor(rand(0, 12)) }); } }
     world = { sec, i, place, an, owner, rivals, decos, items: [], stash: 0, t: 0, shake: 0, chief: null, mark: null, grace: 2.5, sneakIn: 22 - i, foodIn: 8, wins: 0, needWins: GOAL_WINS[i], trail: [], cam: { x: d.x + 200, y: d.y }, rings: [],
-      me: { x: d.x + 20, y: d.y + 72, face: 1, walk: 0 }, marks, finds: 0, needFinds: GOAL_FINDS[i], carry: 0, clan: clanOf(sec), scent: owner.map(o => o ? 1 : 0), fog: owner.map((o, z) => z === DEN || next2(DEN).includes(z) ? 0 : 1), seen: owner.map((o, z) => z === DEN || next2(DEN).includes(z)), zone: DEN, warnIn: 0, fullIn: 0, hp: 1, herb: 0, herbs: [], herbIn: 3, stalk: false, leap: null, tipIn: 0, moon: null, moonIn: MOON_AT + i * 5, night: 0, still: 0, way: foodWay(an.steals.food[0], sec === 'ocean'), ground: paintGround(place, sec), needLand: GOAL_LAND[i], needFood: GOAL_FOOD[i], water: sec === 'ocean' };
+      me: { x: d.x + 20, y: d.y + 72, face: 1, walk: 0 }, marks, finds: 0, needFinds: GOAL_FINDS[i], carry: 0, clan: clanOf(sec), scent: owner.map(o => o ? 1 : 0), fog: owner.map((o, z) => z === DEN || next2(DEN).includes(z) ? 0 : 1), seen: owner.map((o, z) => z === DEN || next2(DEN).includes(z)), zone: DEN, warnIn: 0, fullIn: 0, hp: 1, herb: 0, herbs: [], herbIn: 3, stalk: false, leap: null, tipIn: 0, moon: null, moonIn: MOON_AT + i * 5, starIn: STAR_AT, told: null, night: 0, still: 0, way: foodWay(an.steals.food[0], sec === 'ocean'), ground: paintGround(place, sec), needLand: GOAL_LAND[i], needFood: GOAL_FOOD[i], water: sec === 'ocean' };
     owner.forEach((o, z) => { if (o > 1 && Math.random() < .75) addFood(z); }); for (let k = 0; k < 2; k++) addFood(choice(owner.map((o, z) => o ? -1 : z).filter(z => z >= 0)));
     for (let k = 0; k < 3; k++) addHerb();
     show('roam'); drawGoals(); alertMsg(''); setTimeout(() => Snd.call(an.id, .7), 350);
   }
-  function addFood(z) { const c = zc(z); let x, y, n = 0; do { x = c.x + rand(-110, 110); y = c.y + rand(-70, 90); } while (++n < 9 && (world.items.some(i => Math.hypot(i.x - x, i.y - y) < 60) || (z === STONES && Math.hypot(x - c.x, y - c.y) < 80))); world.items.push({ x, y, z, st: 'calm', t: rand(0, 3), runs: 0, face: Math.random() < .5 ? 1 : -1, hide: 0 }); }
+  function addFood(z) { const c = zc(z); let x, y, n = 0; do { x = c.x + rand(-110, 110); y = c.y + rand(-70, 90); } while (++n < 9 && (world.items.some(i => Math.hypot(i.x - x, i.y - y) < 60) || ((z === STONES || z === ROCKZ) && Math.hypot(x - c.x, y - c.y) < 90))); world.items.push({ x, y, z, st: 'calm', t: rand(0, 3), runs: 0, face: Math.random() < .5 ? 1 : -1, hide: 0 }); }
   function addHerb() { const w = world, zs = w.owner.map((o, z) => o < 2 && z !== DEN ? z : -1).filter(z => z >= 0); if (!zs.length) return; const c = zc(choice(zs)); w.herbs.push({ x: c.x + (Math.random() < .5 ? -1 : 1) * rand(70, 120), y: c.y + rand(-80, 90) }); }
   const landCount = () => world.owner.filter(o => o === 1).length;
 
-  /* the ground is painted once, like a big sheet of paper */
-  function paintGround(p, sec) {
-    const cv = document.createElement('canvas'); cv.width = WW; cv.height = WH; const c = cv.getContext('2d');
-    c.fillStyle = p.ground; c.fillRect(0, 0, WW, WH);
-    for (let k = 0; k < 60; k++) { c.fillStyle = p.patch; c.globalAlpha = .75; c.beginPath(); c.ellipse(rand(0, WW), rand(0, WH), rand(50, 150), rand(28, 80), rand(-.4, .4), 0, 7); c.fill(); }
-    c.globalAlpha = 1; const full = new Path2D(); full.rect(0, 0, WW, WH); Art.rub(c, [full], .3);
-    c.strokeStyle = sec === 'ocean' ? 'rgba(255,255,255,.55)' : 'rgba(50,50,50,.13)'; c.lineWidth = 3; c.lineCap = 'round';
-    for (let k = 0; k < 130; k++) { const x = rand(0, WW), y = rand(0, WH); c.beginPath(); if (sec === 'ocean') { c.moveTo(x, y); c.quadraticCurveTo(x + 9, y - 8, x + 18, y); c.quadraticCurveTo(x + 27, y + 8, x + 36, y); } else { c.moveTo(x, y); c.lineTo(x + 3, y - 8); c.moveTo(x + 7, y); c.lineTo(x + 8, y - 10); } c.stroke(); }
-    return cv;
-  }
+  /* the ground is painted once: grass, sand, snow, rock or sea floor */
+  function paintGround(p, sec) { const cv = document.createElement('canvas'); cv.width = WW; cv.height = WH; Art.ground(cv.getContext('2d'), WW, WH, p, Art.terrain(p, sec === 'ocean'), { seed: 1 + Math.floor(rand(1, 9999)) }); return cv; }
 
   let alertT = 0;
   function alertMsg(m, ms) { const a = $('alert'); clearTimeout(alertT); if (!m) { a.classList.remove('show'); return; } a.textContent = m; a.classList.add('show'); alertT = setTimeout(() => a.classList.remove('show'), ms || 3800); }
@@ -264,6 +266,7 @@
     const w = world; if (!w.rivals.some(r => !r.friend)) w.needWins = Math.min(w.needWins, w.wins); drawGoals();
     if (!w.chief && !w.moon && landCount() >= w.needLand && w.stash >= w.needFood && w.wins >= w.needWins && w.finds >= w.needFinds) {
       if (w.moonIn != null && w.rivals.length) { w.moonIn = 0; return; }        // the full moon always comes before the leader does
+      if (w.starIn != null) { w.starIn = 0; return; }                            // and so does the walk to the Moonstone
       const spots = [8, 9, 14, 15, 20, 21].map(zc).sort((a, b) => dist(b, w.me) - dist(a, w.me)), s = spots[1];
       w.chief = { an: byId[w.place.chief], x: s.x, y: s.y, face: -1, wait: 0, walk: 0 }; const cz = zoneAt(s.x, s.y); w.seen[cz] = true; Snd.call(w.place.chief);
       alertMsg(`The leader of the other clans is here! Follow the crown to find the ${low(w.chief.an)}.`, 6000); drawGoals();
@@ -338,9 +341,10 @@
       if (w.moonIn != null && !w.chief && (w.moonIn -= dt) < 0 && !w.rivals.some(r => r.mode === 'chase' || r.mode === 'steal') && !w.mark && !w.leap && w.rivals.length) {
         w.moonIn = null; w.moon = { t: 0 }; w.seen[STONES] = true; const c = zc(STONES); w.rivals.forEach((r, k) => { r.mode = 'gather'; r.goal = { x: c.x + [-104, 104, 34][k % 3], y: c.y + [34, 40, 86][k % 3] }; r.bang = 0; });
         snd.moon(); Snd.music('moon', w.sec, w.i); alertMsg('The moon is full! No battles tonight. Follow the moon to the Meeting Stones.', 6500);
-      }
+      } else if ((w.moonIn == null || !w.rivals.length) && w.starIn != null && !w.chief && (w.starIn -= dt) < 0 && !w.rivals.some(r => r.mode === 'chase' || r.mode === 'steal' || r.mode === 'sneak') && !w.mark && !w.leap && w.grace <= 0) askStars();
       return;
     }
+    if (w.moon.star) return starStep();
     w.moon.t += dt; const c = zc(STONES); if (Math.hypot(c.x - w.me.x, c.y + 40 - w.me.y) < 105) return gathering();
     if (w.moon.t > MOON_LONG) { endMoon(); alertMsg('The moon went down. You missed the gathering this time.'); }
   }
@@ -357,15 +361,84 @@
     });
   }
   function drawGathering(cv) {
-    const w = world, { c, w: W, h: H } = fit(cv), k = W / 640; const sky = c.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#1b2350'); sky.addColorStop(1, '#4a5a9a'); c.fillStyle = sky; c.fillRect(0, 0, W, H);
-    for (let i = 0; i < 46; i++) { c.fillStyle = 'rgba(255,255,255,' + (.35 + (i * 37 % 60) / 100) + ')'; c.beginPath(); c.arc((i * 149.7) % W, (i * 83.3) % (H * .55), (1 + i % 3 * .6) * k, 0, 7); c.fill(); }
-    const mx = W / 2, my = H * .26, mr = 46 * k, gl = c.createRadialGradient(mx, my, mr, mx, my, mr * 3.4); gl.addColorStop(0, 'rgba(255,250,215,.55)'); gl.addColorStop(1, 'rgba(255,250,215,0)'); c.fillStyle = gl; c.fillRect(0, 0, W, H);
-    c.fillStyle = '#fff8d8'; c.strokeStyle = Art.PENCIL; c.lineWidth = 2.6; c.beginPath(); c.arc(mx, my, mr, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#ece0b0'; [[-14, -10, 9], [12, 8, 12], [-8, 18, 6], [18, -18, 5]].forEach(q => { c.beginPath(); c.arc(mx + q[0] * k, my + q[1] * k, q[2] * k, 0, 7); c.fill(); });
-    c.fillStyle = '#39497f'; c.beginPath(); c.moveTo(0, H * .66); for (let x = 0; x <= W; x += 20) c.lineTo(x, H * .64 + Math.sin(x * .02) * 8); c.lineTo(W, H); c.lineTo(0, H); c.fill();
-    [[-.36, .72, 1.5], [.36, .72, 1.5], [-.14, .68, 1.7], [.14, .68, 1.7]].forEach((q, i) => { c.save(); c.translate(W / 2 + q[0] * W, H * q[1]); c.scale(q[2] * k, q[2] * k * 1.35); Art.deco(c, w.water ? 'coral' : 'rock', i); c.restore(); });
-    const spots = [[-.33, .93, 1], [.33, .93, -1], [.16, .985, -1]]; w.rivals.forEach((r, i) => { const q = spots[i % 3], s = .92 * k; c.save(); c.translate(W / 2 + q[0] * W, H * q[1]); c.scale(q[2] * s, s); Art.animal(c, r.an, { t: i + 1 }); c.restore(); });
-    c.save(); c.translate(W / 2 - .09 * W, H * .975); c.scale(1.12 * k, 1.12 * k); Art.animal(c, w.an, { t: 1, mouth: .5 }); c.restore();
-    c.fillStyle = 'rgba(24,32,84,.2)'; c.fillRect(0, 0, W, H);
+    scene(cv, (c, W, H, t) => {
+      const w = world, k = nightSky(c, W, H, t, true), mx = W / 2, my = H * .24, mr = 42 * k, gl = c.createRadialGradient(mx, my, mr * .8, mx, my, mr * 4); gl.addColorStop(0, 'rgba(255,248,214,.5)'); gl.addColorStop(1, 'rgba(255,248,214,0)'); c.fillStyle = gl; c.fillRect(0, 0, W, H);
+      const mg = c.createRadialGradient(mx - 12 * k, my - 12 * k, 4, mx, my, mr); mg.addColorStop(0, '#fffdf0'); mg.addColorStop(1, '#e6dbb4'); c.fillStyle = mg; c.beginPath(); c.arc(mx, my, mr, 0, 7); c.fill(); [[-14, -10, 9], [12, 8, 12], [-8, 18, 6], [18, -18, 5], [-22, 8, 4]].forEach(q => { c.fillStyle = 'rgba(168,156,120,.35)'; c.beginPath(); c.arc(mx + q[0] * k * .9, my + q[1] * k * .9, q[2] * k, 0, 7); c.fill(); });
+      [[-.4, .8, 1.5], [.4, .8, 1.5], [-.17, .73, 1.6], [.17, .73, 1.6]].forEach((q, i) => at(c, W / 2 + q[0] * W, H * q[1], q[2] * k, () => Art.deco(c, w.water ? 'coral' : 'stone', i)));
+      const spots = [[-.32, .92, 1], [.33, .92, -1], [.17, .985, -1]]; w.rivals.forEach((r, i) => { const q = spots[i % 3]; at(c, W / 2 + q[0] * W, H * q[1], .86 * k, () => Art.animal(c, r.an, { t: t + i }), q[2]); });
+      at(c, W / 2 - .09 * W, H * .985, 1.02 * k, () => Art.animal(c, w.an, { t, mouth: Math.sin(t * 4) > .4 ? .5 : 0 })); inNight(c, W, H, .62);
+    });
+  }
+
+  /* ---- the Moonstone: the medicine animal walks there at night to hear the Star Ancestors, then tells the leader what they said ---- */
+  const rockAt = () => { const c = zc(ROCKZ); return { x: c.x + 84, y: c.y - 26 }; };
+  const moonSpot = () => { const w = world; if (!w.moon.star) { const c = zc(STONES); return { x: c.x, y: c.y + 40 }; } if (w.moon.star === 'go') { const c = rockAt(); return { x: c.x, y: c.y + 30 }; } const c = zc(DEN); return { x: c.x + 30, y: c.y + 60 }; };
+  const med = () => 'medicine ' + low(world.an);
+  function askStars() {
+    const w = world; w.starIn = null; keys.clear(); finger = null; snd.moon();
+    modal(`<h2>The Moonstone is calling</h2><canvas id="moon-canvas"></canvas><p>Tonight your ${med()} must travel to the Moonstone and listen to the Star Ancestors. They are the brave ${low(w.an)}s of long ago, and now they live in the stars.</p><p>Will you walk with her and keep her safe? Every clan lets a medicine animal pass in peace.</p><div class="row"><button class="oval go big">Go with her</button><button class="oval no">Not tonight</button></div>`.replace('wolfs', 'wolves').replace('foxs', 'foxes').replace('lynxs', 'lynxes').replace('octopuss', 'octopuses').replace('huskys', 'huskies'), r => {
+      $('modal-sheet').classList.add('wide'); scene($('moon-canvas'), (c, W, H, t) => drawRock(c, W, H, t, 0));
+      on(r, '.go', () => { closeModal(); w.moon = { t: 0, star: 'go' }; w.seen[ROCKZ] = true; w.rivals.forEach(q => { if (q.mode !== 'flee') { q.mode = 'wander'; q.goal = null; } }); Snd.music('moon', w.sec, w.i); alertMsg(`Lead the ${med()} to the Moonstone. Follow the star!`, 6500); });
+      on(r, '.no', () => { closeModal(); alertMsg(`The ${med()} went to the Moonstone by herself.`, 3600); checkGoals(); });
+    });
+  }
+  function starStep() { const w = world, q = moonSpot(); if (Math.hypot(q.x - w.me.x, q.y - w.me.y) < 100) w.moon.star === 'go' ? starScene() : tellLeader(); }
+
+  /* what the ancestors say. Each saying is a little riddle, and the leader needs to know what it means */
+  const ANCESTORS = ['Grandmother Dusk', 'Old Northwind', 'Little Comet', 'Great-Grandfather Oak', 'Silver Rain', 'Brave Ember'];
+  function sayings() {
+    const w = world, f = w.an.steals.food, list = [], k = w.marks.find(q => !q.found && !q.told), foe = w.rivals.find(r => !r.friend);
+    if (k) list.push({ id: 'place', say: `Something is hidden where ${{ tree: 'the great oak spreads its arms', maple: 'the leaves burn red and gold', acacia: 'the flat tree holds up the sky', palm: 'the tall tree wears a green crown', pine: 'the tree is green all year', snowpine: 'the green tree wears a white coat', bush: 'the leaves grow low and thick', berry: 'the bush carries sweet jewels', flower: 'the ground is painted with petals', reed: 'the tall grass drinks from the water', fern: 'the leaves look like green feathers', mushroom: 'little umbrellas grow', rock: 'the oldest stones sleep', cactus: 'the green giant wears needles', bamboo: 'the green poles touch the sky', ice: 'the water stands still like glass', hay: 'the dry grass sleeps in a pile', lily: 'the flower floats on a plate', crystal: 'the stones shine like stars', coral: 'the stone grows like a tree', kelp: 'the forest sways under the water', seaweed: 'the green ribbons dance', shell: 'the empty house lies in the sand', star: 'a star fell into the sea', barrel: 'a lost ship left its round box', bubbles: 'the water breathes' }[k.kind] || 'nobody has looked'}.`, mean: `Look for the ${LAND[k.kind].toLowerCase()} place we have not found.`, done: `The leader sends scouts. The ${k.name} is on your map now!`, act: () => { k.told = true; w.seen[k.z] = true; } });
+    if (foe && landCount() > 1) list.push({ id: 'border', say: 'When the night wind changes, quiet feet will come to the place where your smell is thin.', mean: 'Another clan will sneak in where our scent is weak.', done: 'The whole clan goes on patrol. All your borders smell strong again!', act: () => { w.owner.forEach((o, z) => { if (o === 1) w.scent[z] = 1; }); w.still = 60; w.sneakIn = Math.max(w.sneakIn, 45); } });
+    list.push({ id: 'dodge', say: 'The great one is as strong as a storm. But a storm cannot turn around. Step to the side, and it will fall.', mean: 'Dodge when the big leader rushes at us.', done: 'The clan practices all night. The big leader will be easier to beat!', act: () => { w.brave = true; } });
+    if (w.stash < w.needFood) list.push({ id: 'food', say: 'Do not look far away when your belly is empty. The gift is waiting beside your own door.', mean: 'There is food close to our camp.', done: `The hunters look around camp, and they find ${f[1]}!`, act: () => { [DEN + 1, DEN - COLS, DEN - COLS + 1, DEN + 1].forEach(z => { w.seen[z] = true; addFood(z); }); } });
+    return list;
+  }
+  const MEANS = ['We should move our camp far away.', 'We should sleep all day tomorrow.', 'Another clan will sneak in where our scent is weak.', 'Dodge when the big leader rushes at us.', 'There is food close to our camp.', 'We should give all our land away.'];
+  function starScene() {
+    const w = world, all = sayings(), last = S.lastStar, msg = choice(all.length > 1 ? all.filter(q => q.id !== last) : all), who = ANCESTORS.slice().sort(() => Math.random() - .5); keys.clear(); finger = null; w.msg = msg; S.lastStar = msg.id; save(); Snd.call(w.an.id, .4);
+    let begun = 0; const draw = (c, W, H, t) => { if (begun && !begun.at) begun.at = t; drawRock(c, W, H, t, begun ? Math.min(1, (t - begun.at) / 1.6) : 0); };
+    modal(`<h2>The Moonstone</h2><canvas id="moon-canvas"></canvas><p>The Moonstone glows. The ${med()} walks up close, closes her eyes, and gets ready to touch it with her nose.</p><div class="row"><button class="oval go big">Touch the Moonstone</button></div>`, r => {
+      $('modal-sheet').classList.add('wide'); scene($('moon-canvas'), draw);
+      on(r, '.go', () => { begun = { at: 0 }; snd.moon(); setTimeout(() => snd.heal(), 500);
+        const cv = $('moon-canvas'), box = $('modal-sheet'); [...box.children].forEach(n => { if (n !== cv) n.remove(); });
+        cv.insertAdjacentHTML('beforebegin', '<h2>The Star Ancestors</h2>'); cv.insertAdjacentHTML('afterend', `<div class="talk stars"><p><b>${who[0]}:</b> "Welcome, ${med()}. We watch over ${esc(w.clan)} every night."</p><p><b>${who[1]}:</b> "${msg.say}"</p><p><b>${who[0]}:</b> "Remember our words, and carry them to your leader."</p></div><div class="row"><button class="oval go big">We will remember</button></div>`);
+        on(box, '.go', () => { closeModal(); w.moon.star = 'back'; alertMsg('Go home to camp. The leader is waiting to hear what the Star Ancestors said.', 6500); }); });
+    });
+  }
+  function tellLeader(no) {
+    const w = world, msg = w.msg; keys.clear(); finger = null; no = no || [];
+    const opts = w.opts || (w.opts = MEANS.filter(m => m !== msg.mean).sort(() => Math.random() - .5).slice(0, 2).concat(msg.mean).sort(() => Math.random() - .5));
+    modal(`<h2>Telling the leader</h2><canvas id="moon-canvas"></canvas><div class="talk stars"><p><b>The ${med()}:</b> "I spoke with the Star Ancestors. They said: ${msg.say}"</p></div><p>${no.length ? 'The leader thinks about it. "Hmm. Listen to the words one more time. What else could they mean?"' : 'The leader looks at you. "What do you think the words mean?"'}</p><div class="col">${opts.map((o, i) => `<button class="oval" data-o="${i}" ${no.includes(i) ? 'disabled' : ''}>${o}</button>`).join('')}</div>`, r => {
+      $('modal-sheet').classList.add('wide'); scene($('moon-canvas'), drawTelling);
+      opts.forEach((o, i) => on(r, `[data-o="${i}"]`, () => {
+        if (o !== msg.mean) { snd.wrong(); return tellLeader(no.concat(i)); }
+        closeModal(); msg.act(); w.opts = null; endMoon(); snd.right(); w.rings.push({ x: w.me.x, y: w.me.y - 40, t: 0, text: 'The stars are with us!', big: true }); alertMsg(msg.done, 6000); drawGoals();
+      }));
+    });
+  }
+  /* small moving pictures inside a card */
+  function scene(cv, draw) { const t0 = performance.now(); let last = -1; const tick = now => { if (!cv.isConnected) return; const t = (now - t0) / 1000; if (t - last > .045) { last = t; const { c, w: W, h: H } = fit(cv); draw(c, W, H, calm ? 3 : t + .01); } requestAnimationFrame(tick); }; Art.load([world.an.id, ...world.rivals.map(r => r.an.id)], ['moonstone', 'stone', 'rock', 'coral', 'bush']); tick(t0); }
+  function nightSky(c, W, H, t, floor) {
+    const k = W / 640, sky = c.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#0b1130'); sky.addColorStop(.65, '#26366e'); sky.addColorStop(1, '#41538f'); c.fillStyle = sky; c.fillRect(0, 0, W, H);
+    c.save(); c.translate(W * .5, H * .2); c.rotate(-.22); for (let i = 0; i < 7; i++) { const g = c.createRadialGradient((i - 3) * W * .16, 0, 0, (i - 3) * W * .16, 0, W * .17); g.addColorStop(0, 'rgba(170,188,246,.17)'); g.addColorStop(1, 'rgba(170,188,246,0)'); c.fillStyle = g; c.fillRect(-W, -H, W * 2, H * 2); } c.restore();
+    for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(255,255,255,${.3 + (i * 37 % 60) / 100 + .2 * Math.sin(t * 2 + i)})`; c.beginPath(); c.arc((i * 149.7) % W, (i * 83.3) % (H * .72), (.6 + i % 4 * .4) * k, 0, 7); c.fill(); }
+    if (floor) { [[.6, '#2a3a68', 12, .013], [.7, '#1d2a4e', 9, .02]].forEach((q, n) => { c.fillStyle = q[1]; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 10) c.lineTo(x, H * q[0] + Math.sin(x * q[3] / k + n * 2) * q[2] * k + Math.sin(x * .05 / k + n) * 3 * k); c.lineTo(W, H); c.fill(); }); } return k;
+  }
+  const inNight = (c, W, H, a) => { c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = `rgba(96,116,190,${a})`; c.fillRect(0, 0, W, H); c.restore(); };
+  const at = (c, x, y, s, f, face) => { c.save(); c.translate(x, y); c.scale((face || 1) * s, s); f(); c.restore(); };
+  /* the Moonstone at night; `on_` goes from 0 to 1 as the ancestors come down from the stars */
+  function drawRock(c, W, H, t, on_) {
+    const w = world, k = nightSky(c, W, H, t, true), X = W * .58, Y = H * .93, stone = w.water ? 'coral' : 'stone';
+    [[-.44, .8, 1], [-.3, .74, .85], [.34, .75, .9], [.46, .82, 1.05]].forEach((q, i) => at(c, W / 2 + q[0] * W, H * q[1], q[2] * k * 1.25, () => Art.deco(c, stone, i))); inNight(c, W, H, .85);
+    if (on_) [[.17, .62, .86, 1, 0], [.86, .6, .82, -1, 1], [.5, .42, .7, 1, 2]].forEach(q => { c.save(); c.globalAlpha = clamp(on_ * 1.5 - q[4] * .25, 0, 1); at(c, W * q[0], H * q[1], q[2] * k, () => Art.spirit(c, w.an, t, q[4] + 1), q[3]); c.restore(); });
+    const gl = c.createRadialGradient(X, Y - 50 * k, 0, X, Y - 50 * k, (190 + 14 * Math.sin(t * 1.6) + on_ * 90) * k); gl.addColorStop(0, `rgba(206,230,255,${.5 + on_ * .2})`); gl.addColorStop(1, 'rgba(150,190,255,0)'); c.fillStyle = gl; c.fillRect(0, 0, W, H);
+    at(c, X, Y, 1.35 * k, () => Art.deco(c, 'moonstone', 0)); at(c, X - 128 * k, Y + 4 * k, .98 * k, () => Art.animal(c, w.an, { t: t + 1, blink: on_ > 0 || t > 2.5 }));
+  }
+  function drawTelling(c, W, H, t) {
+    const w = world, k = nightSky(c, W, H, t, true), Y = H * .95; [[-.42, .84, 1.7], [.42, .84, 1.7], [-.28, .76, 1.5], [.28, .77, 1.5]].forEach((q, i) => at(c, W / 2 + q[0] * W, H * q[1], q[2] * k, () => Art.deco(c, w.water ? 'rock' : 'bush', i)));
+    at(c, W * .28, Y, 1.02 * k, () => Art.animal(c, w.an, { t: t + 1, mouth: Math.sin(t * 5) > .3 ? .5 : 0 })); at(c, W * .72, Y, 1.28 * k, () => Art.animal(c, w.an, { t: t + 2, crown: true }), -1); inNight(c, W, H, .6);
+    const g = c.createRadialGradient(W / 2, H * .5, 0, W / 2, H * .5, W * .45); g.addColorStop(0, 'rgba(255,226,160,.2)'); g.addColorStop(1, 'rgba(255,226,160,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
   }
 
   const paused = () => modalOpen() || brainOpen() || document.hidden;
@@ -417,7 +490,7 @@
 
     w.rivals.forEach(r => stepRival(r, dt, zone));
     if (world !== w || battle) return;
-    if (w.chief) { const c = w.chief; c.face = m.x > c.x ? 1 : -1; if (c.wait > 0) c.wait -= dt; else if (dist(c, m) < 78) { c.wait = 3; askChief(); } }
+    if (w.chief && !w.moon) { const c = w.chief; c.face = m.x > c.x ? 1 : -1; if (c.wait > 0) c.wait -= dt; else if (dist(c, m) < 78) { c.wait = 3; askChief(); } }
 
     /* now and then a rival sneaks over to steal from you */
     if (!w.moon) w.sneakIn -= dt;
@@ -440,7 +513,7 @@
     const touch = near < 62 && w.grace <= 0;
     if (r.mode === 'wander') {
       if (!r.goal || moveTo(r, r.goal, 62, dt)) { if (!r.goal || r.t > r.rest) { r.goal = homePoint(r); r.t = 0; r.rest = rand(1.5, 5); } }
-      if (inHis && near < 520 && w.grace <= 0 && !r.friend) { r.mode = 'chase'; r.t = 0; r.mad = 0; r.bang = 1; r.wake = 1.1; Snd.call(r.an.id); alertMsg(`${r.clan} sees you! Run home, or get ready to battle!`, 2600); }
+      if (inHis && near < 520 && w.grace <= 0 && !r.friend && !w.moon) { r.mode = 'chase'; r.t = 0; r.mad = 0; r.bang = 1; r.wake = 1.1; Snd.call(r.an.id); alertMsg(`${r.clan} sees you! Run home, or get ready to battle!`, 2600); }
     } else if (r.mode === 'chase') {
       if (r.wake > 0) { r.wake -= dt; r.face = m.x > r.x ? 1 : -1; r.walk *= .8; if (touch) return startBattle(r, false); return; }   // first it growls a warning
       moveTo(r, m, 150 + w.i * 9 + r.an.stats[1] * 9, dt);
@@ -489,14 +562,11 @@
   function view() { const w = cvR.clientWidth || innerWidth, h = cvR.clientHeight || innerHeight, s = clamp(Math.min(w / 780, h / 560), .62, 1.5); return { s, w: w / s, h: h / s }; }
   /* the camera may look a little past the bottom and sides, so the buttons never hide the camp */
   const aimX = (x, v) => v.w >= WW + 120 ? WW / 2 : clamp(x, v.w / 2 - 60, WW + 60 - v.w / 2), aimY = (y, v) => clamp(y - 10, v.h / 2 - 70, Math.max(v.h / 2 - 70, WH + 150 - v.h / 2));
-  const sprites = {};
-  function decoSprite(kind, seed) {
-    const k = kind + seed; if (!sprites[k]) { const cv = document.createElement('canvas'); cv.width = 200; cv.height = 210; const c = cv.getContext('2d'); c.scale(2, 2); c.translate(50, 92); c.fillStyle = 'rgba(40,40,60,.13)'; c.beginPath(); c.ellipse(0, 1, 20, 4.5, 0, 0, 7); c.fill(); Art.deco(c, kind, seed); sprites[k] = cv; } return sprites[k];
-  }
+  const BIG = ['tree', 'maple', 'acacia', 'palm', 'pine', 'snowpine', 'bamboo', 'kelp'];
+  const decoAt = (c, d) => { const q = .94 + (d.seed % 5) * .05; c.save(); c.translate(d.x, d.y); Art.shade(c, 4, 1, BIG.includes(d.kind) ? 34 : 24, 8, .42); c.scale(q, q); Art.deco(c, d.kind, d.seed); c.restore(); };
   function drawFlag(c, z, o) {
-    const p = zc(z), col = o === 1 ? MINE : RIVAL_COL[o]; c.save(); c.translate(p.x, p.y); c.lineWidth = 3.4; c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = Art.PENCIL;
-    c.fillStyle = 'rgba(40,40,60,.14)'; c.beginPath(); c.ellipse(0, 1, 12, 4, 0, 0, 7); c.fill();
-    c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -52); c.stroke(); c.fillStyle = col; const wv = Math.sin(world.t * 3 + z) * 2.4; c.beginPath(); c.moveTo(0, -52); c.quadraticCurveTo(17, -58 + wv, 36, -48 + wv); c.quadraticCurveTo(33, -38, 36, -27 + wv); c.quadraticCurveTo(17, -35 + wv, 0, -28); c.closePath(); c.fill(); c.stroke();
+    const p = zc(z), col = o === 1 ? MINE : RIVAL_COL[o]; c.save(); c.translate(p.x, p.y); c.lineWidth = 3.6; c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = '#6a4c34'; Art.shade(c, 0, 1, 14, 5, .4);
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -52); c.stroke(); c.fillStyle = col; const wv = Math.sin(world.t * 3 + z) * 2.4; c.beginPath(); c.moveTo(0, -52); c.quadraticCurveTo(17, -58 + wv, 36, -48 + wv); c.quadraticCurveTo(33, -38, 36, -27 + wv); c.quadraticCurveTo(17, -35 + wv, 0, -28); c.closePath(); c.fill(); { const g = c.createLinearGradient(0, 0, 36, 0); g.addColorStop(0, 'rgba(0,0,0,.28)'); g.addColorStop(.35, 'rgba(255,255,255,.22)'); g.addColorStop(.7, 'rgba(0,0,0,.12)'); g.addColorStop(1, 'rgba(255,255,255,.1)'); c.fillStyle = g; c.fill(); }
     /* a paw print on it */
     c.fillStyle = '#fff'; [[17, -36, 5.4, 4.6], [10, -43, 2.4, 2.8], [15, -46.5, 2.4, 2.9], [20.5, -46, 2.4, 2.9], [25, -41.5, 2.3, 2.7]].forEach(q => { c.beginPath(); c.ellipse(q[0], q[1] + wv * .6, q[2], q[3], 0, 0, 7); c.fill(); });
     c.restore();
@@ -510,15 +580,15 @@
   }
   /* home: a bramble den, the food pile, and the clanmates who stay to guard it */
   function drawCamp(c) {
-    const w = world, p = zc(DEN); c.save(); c.translate(p.x - 26, p.y - 16); c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = Art.PENCIL;
-    c.fillStyle = 'rgba(40,40,60,.15)'; c.beginPath(); c.ellipse(4, 4, 82, 15, 0, 0, 7); c.fill();
-    [[-50, 2, 1.5], [52, 2, 1.45], [-30, -26, 1.6], [32, -27, 1.55], [0, -38, 1.75]].forEach((q, i) => { c.save(); c.translate(q[0], q[1]); c.scale(q[2], q[2]); Art.deco(c, w.water ? 'rock' : 'bush', i); c.restore(); });
-    c.fillStyle = '#3d3431'; c.beginPath(); c.moveTo(-34, 2); c.quadraticCurveTo(-34, -46, 0, -46); c.quadraticCurveTo(34, -46, 34, 2); c.closePath(); c.fill(); c.stroke();
-    c.save(); c.translate(0, -1); c.scale(.42, .42); Art.animal(c, w.an, { t: w.t + 5, blink: Math.sin(w.t * .7) > .2 }); c.restore(); c.restore();
-    c.save(); c.translate(p.x + 78, p.y + 6); const n = Math.min(9, w.stash); c.fillStyle = '#c9a877'; c.strokeStyle = Art.PENCIL; c.lineWidth = 2.6; c.beginPath(); c.ellipse(0, 0, 33, 10, 0, 0, 7); c.fill(); c.stroke();
+    const w = world, p = zc(DEN), star = w.moon && w.moon.star; c.save(); c.translate(p.x - 26, p.y - 16); Art.shade(c, 4, 6, 100, 24, .5);
+    [[0, -34, 1.75], [-34, -24, 1.6], [36, -24, 1.55], [-56, 0, 1.5], [58, 0, 1.45]].forEach((q, i) => { c.save(); c.translate(q[0], q[1]); c.scale(q[2], q[2]); Art.deco(c, w.water ? 'rock' : 'bush', i); c.restore(); });
+    { const g = c.createRadialGradient(0, -14, 4, 0, -20, 44); g.addColorStop(0, '#120d0a'); g.addColorStop(.7, '#2a2019'); g.addColorStop(1, 'rgba(42,32,25,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(-38, 4); c.quadraticCurveTo(-38, -50, 0, -50); c.quadraticCurveTo(38, -50, 38, 4); c.closePath(); c.fill(); }
+    c.save(); c.translate(0, 1); c.scale(.4, .4); Art.animal(c, w.an, { t: w.t + 5, blink: Math.sin(w.t * .7) > .2 }); c.restore(); c.restore();
+    c.save(); c.translate(p.x + 84, p.y + 6); const n = Math.min(9, w.stash); Art.shade(c, 0, 1, 44, 14, .5); c.fillStyle = 'rgba(94,70,44,.6)'; c.beginPath(); c.ellipse(0, 0, 33, 9, 0, 0, 7); c.fill();
     c.font = '23px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000'; for (let i = 0; i < n; i++) { const row = i < 4 ? 0 : i < 7 ? 1 : 2, at = row === 0 ? i - 1.5 : row === 1 ? i - 5 : i - 7.5; c.fillText(w.an.steals.food[0], at * 14, -7 - row * 13); } c.restore();
-    /* the medicine animal, with her herbs */
-    c.save(); c.translate(p.x - 104, p.y + 44); c.fillStyle = 'rgba(40,40,60,.15)'; c.beginPath(); c.ellipse(0, 0, 24, 6, 0, 0, 7); c.fill(); c.scale(.56, .56); Art.animal(c, w.an, { t: w.t + 9 }); c.restore();
+    /* the medicine animal, with her herbs. When she is away at the Moonstone, the leader waits here */
+    if (star) { c.save(); c.translate(p.x + 30, p.y + 52); Art.shade(c, 0, 0, 48, 9, .45); c.scale(.82, .82); Art.animal(c, w.an, { t: w.t + 9, crown: true }); c.restore(); label(c, 'Our leader', p.x + 30, p.y + 72, 17, '#fff', '#94651a'); }
+    else { c.save(); c.translate(p.x - 104, p.y + 44); Art.shade(c, 0, 0, 34, 7, .45); c.scale(.56, .56); Art.animal(c, w.an, { t: w.t + 9 }); c.restore(); }
     c.font = '20px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000'; c.fillText('🍀', p.x - 64, p.y + 40); if (w.herb) c.fillText('🍀', p.x - 52, p.y + 46);
     if (w.hp < .999) label(c, 'Medicine ' + low(w.an), p.x - 88, p.y + 62, 16, '#fff', '#3f8a3a');
     label(c, w.clan === 'your clan' ? 'Camp' : w.clan, p.x - 26, p.y - 122, 24, '#fff', MINE);
@@ -527,25 +597,27 @@
   let fogTile = null;
   function fogSprite() {
     if (fogTile) return fogTile; const cv = fogTile = document.createElement('canvas'), m = 46; cv.width = ZW + m * 2; cv.height = ZH + m * 2; const c = cv.getContext('2d'); let s = 11; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
-    c.fillStyle = '#f1f5f7'; const puff = (x, y, q) => { c.beginPath(); c.arc(x, y, q, 0, 7); c.fill(); };
-    c.fillRect(m, m, ZW, ZH); for (let x = 0; x <= ZW; x += 34) { puff(m + x, m, 22 + r() * 14); puff(m + x, m + ZH, 22 + r() * 14); } for (let y = 0; y <= ZH; y += 34) { puff(m, m + y, 22 + r() * 14); puff(m + ZW, m + y, 22 + r() * 14); }
-    c.strokeStyle = '#ccd8de'; c.lineWidth = 3; c.lineCap = 'round'; for (let i = 0; i < 9; i++) { const x = m + 30 + r() * (ZW - 90), y = m + 30 + r() * (ZH - 60); c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 13, y - 13, x + 26, y); c.quadraticCurveTo(x + 39, y + 11, x + 52, y - 2); c.stroke(); } return cv;
+    const puff = (x, y, q, col, a) => { const g = c.createRadialGradient(x, y, 0, x, y, q); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(.55, `rgba(${col},${a * .72})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(x - q, y - q, q * 2, q * 2); };
+    c.fillStyle = 'rgb(212,220,222)'; c.fillRect(m - 2, m - 2, ZW + 4, ZH + 4); for (let x = 0; x <= ZW; x += 24) { puff(m + x, m, 38 + r() * 8, '212,220,222', 1); puff(m + x, m + ZH, 38 + r() * 8, '212,220,222', 1); } for (let y = 0; y <= ZH; y += 24) { puff(m, m + y, 38 + r() * 8, '212,220,222', 1); puff(m + ZW, m + y, 38 + r() * 8, '212,220,222', 1); }
+    for (let i = 0; i < 16; i++) puff(m + r() * ZW, m + r() * ZH, 30 + r() * 42, i % 2 ? '244,248,248' : '182,194,200', .5); return cv;
   }
   function put(c, an, e, scale, o) {
-    c.save(); c.translate(e.x, e.y); c.fillStyle = 'rgba(40,40,60,.16)'; c.beginPath(); c.ellipse(0, 0, 40 * scale, 8 * scale, 0, 0, 7); c.fill(); c.scale(e.face * scale, scale); Art.animal(c, an, o); c.restore();
+    c.save(); c.translate(e.x, e.y); Art.shade(c, 0, 0, 62 * scale, 11 * scale, .45); c.scale(e.face * scale, scale); Art.animal(c, an, o); c.restore();
   }
   const label = (c, t, x, y, size, col, bg) => { c.font = `${size}px 'Patrick Hand', sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; if (bg) { const w = c.measureText(t).width + 16; c.fillStyle = bg; c.beginPath(); c.roundRect ? c.roundRect(x - w / 2, y - size * .7, w, size * 1.35, 9) : c.rect(x - w / 2, y - size * .7, w, size * 1.35); c.fill(); } c.fillStyle = col; c.fillText(t, x, y); };
 
   function drawWorld() {
-    const w = world, { c, w: pw, h: ph } = fit(cvR), v = view(); c.clearRect(0, 0, pw, ph); c.fillStyle = w.place.patch; c.fillRect(0, 0, pw, ph);
+    const w = world, { c, w: pw, h: ph } = fit(cvR), v = view(); c.clearRect(0, 0, pw, ph); c.fillStyle = Art.natural(w.place.patch, Art.terrain(w.place, w.water)); c.fillRect(0, 0, pw, ph);
     c.save(); c.translate(pw / 2, ph / 2); c.scale(v.s, v.s); c.translate(-w.cam.x, -w.cam.y);
     const x0 = w.cam.x - v.w / 2 - 80, x1 = x0 + v.w + 160, y0 = w.cam.y - v.h / 2 - 40, y1 = y0 + v.h + 170;
+    /* the same kind of ground goes on past the edge of the map */
+    if (x0 < 0 || y0 < 0 || x1 > WW || y1 > WH) { c.globalAlpha = .7; [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(q => { const gx = q[0] * WW, gy = q[1] * WH; if (gx < x1 && gx + WW > x0 && gy < y1 && gy + WH > y0) c.drawImage(w.ground, gx, gy); }); c.globalAlpha = 1; }
     c.drawImage(w.ground, 0, 0);
     /* land colours + borders */
     const ms = markState();
-    w.owner.forEach((o, z) => { if (!o) return; const zx = z % COLS * ZW, zy = Math.floor(z / COLS) * ZH; c.fillStyle = TINT[o]; c.globalAlpha = o === 1 ? .34 + .42 * w.scent[z] : .74; c.fillRect(zx, zy, ZW, ZH); });
+    w.owner.forEach((o, z) => { if (!o) return; const zx = z % COLS * ZW, zy = Math.floor(z / COLS) * ZH; c.fillStyle = o === 1 ? MINE : RIVAL_COL[o]; c.globalAlpha = o === 1 ? .07 + .14 * w.scent[z] : .24; c.fillRect(zx, zy, ZW, ZH); });
     c.globalAlpha = 1; c.lineCap = 'round';
-    c.setLineDash([2, 13]); c.lineWidth = 3; c.strokeStyle = 'rgba(58,56,66,.32)'; c.beginPath(); for (let x = 1; x < COLS; x++) { c.moveTo(x * ZW, 0); c.lineTo(x * ZW, WH); } for (let y = 1; y < ROWS; y++) { c.moveTo(0, y * ZH); c.lineTo(WW, y * ZH); } c.stroke();
+    c.setLineDash([2, 13]); c.lineWidth = 3; c.strokeStyle = 'rgba(40,32,22,.34)'; c.beginPath(); for (let x = 1; x < COLS; x++) { c.moveTo(x * ZW, 0); c.lineTo(x * ZW, WH); } for (let y = 1; y < ROWS; y++) { c.moveTo(0, y * ZH); c.lineTo(WW, y * ZH); } c.stroke();
     c.setLineDash([18, 12]); c.lineWidth = 6;
     w.owner.forEach((o, z) => {
       if (!o) return; const zx = z % COLS * ZW, zy = Math.floor(z / COLS) * ZH, i = 4, cx = z % COLS, cy = Math.floor(z / COLS); c.strokeStyle = o === 1 ? MINE : RIVAL_COL[o]; c.globalAlpha = o === 1 ? .3 + .7 * w.scent[z] : 1; c.beginPath();
@@ -557,19 +629,20 @@
 
     /* everything that stands up, back to front */
     const L = [], tags = []; const seen = (x, y) => x > x0 && x < x1 && y > y0 && y < y1;
-    w.decos.forEach(d => { if (seen(d.x, d.y)) L.push([d.y, () => c.drawImage(decoSprite(d.kind, d.seed), d.x - 50, d.y - 92, 100, 105)]); });
-    w.owner.forEach((o, z) => { const p = zc(z); if (o && w.fog[z] < 1 && seen(p.x, p.y)) z === DEN ? L.push([p.y - 14, () => drawCamp(c)]) : L.push([p.y, () => { c.save(); if (z === STONES) c.translate(-4, 62); drawFlag(c, z, o); drawScent(c, z, o); c.restore(); }]); });
-    w.marks.forEach(k => { if (w.fog[k.z] < 1 && seen(k.x, k.y)) { L.push([k.y, () => { c.save(); c.translate(k.x, k.y); c.fillStyle = 'rgba(40,40,60,.15)'; c.beginPath(); c.ellipse(0, 2, 44, 9, 0, 0, 7); c.fill(); const q = k.kind === 'flower' || k.kind === 'mushroom' || k.kind === 'shell' || k.kind === 'star' || k.kind === 'grass' ? 3 : 1.75; c.scale(q, q); Art.deco(c, k.kind, k.seed); c.restore(); }]); if (k.found || k.told) tags.push(() => label(c, k.name, k.x, k.y + 18, 20, '#3a3842', 'rgba(255,255,255,.92)')); if (!k.found) tags.push(() => { const b = calm ? 0 : Math.sin(w.t * 4) * 4; label(c, '?', k.x, k.y - 112 + b, 34, '#3a3842', '#ffd766'); }); } });
-    const emo = (e, x, y, s, face) => { c.save(); c.translate(x, y); if (face > 0) c.scale(-1, 1); c.font = s + 'px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000'; c.fillText(e, 0, 0); c.restore(); }, shadow = (x, y, r) => { c.fillStyle = 'rgba(40,40,60,.17)'; c.beginPath(); c.ellipse(x, y, r, r * .3, 0, 0, 7); c.fill(); };
+    w.decos.forEach(d => { if (seen(d.x, d.y)) L.push([d.y, () => decoAt(c, d)]); });
+    w.owner.forEach((o, z) => { const p = zc(z); if (o && w.fog[z] < 1 && seen(p.x, p.y)) z === DEN ? L.push([p.y - 14, () => drawCamp(c)]) : L.push([p.y, () => { c.save(); if (z === STONES || z === ROCKZ) c.translate(-4, 62); drawFlag(c, z, o); drawScent(c, z, o); c.restore(); }]); });
+    w.marks.forEach(k => { if (w.fog[k.z] < 1 && seen(k.x, k.y)) { L.push([k.y, () => { c.save(); c.translate(k.x, k.y); Art.shade(c, 0, 2, 58, 13, .45); const q = BIG.includes(k.kind) ? 1.42 : k.kind === 'flower' || k.kind === 'mushroom' || k.kind === 'shell' || k.kind === 'star' ? 2.4 : 1.75; c.scale(q, q); Art.deco(c, k.kind, k.seed); c.restore(); }]); if (k.found || k.told) tags.push(() => label(c, k.name, k.x, k.y + 18, 20, '#3a3842', 'rgba(255,255,255,.92)')); if (!k.found) tags.push(() => { const b = calm ? 0 : Math.sin(w.t * 4) * 4; label(c, '?', k.x, k.y - (BIG.includes(k.kind) ? 162 : 112) + b, 34, '#3a3842', '#ffd766'); }); } });
+    const emo = (e, x, y, s, face) => { c.save(); c.translate(x, y); if (face > 0) c.scale(-1, 1); c.font = s + 'px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000'; c.fillText(e, 0, 0); c.restore(); }, shadow = (x, y, r) => Art.shade(c, x, y, r * 1.4, r * .5, .45);
     const food = w.an.steals.food[0], alive = RUNS[food] || food;
     w.items.forEach(it => { if (seen(it.x, it.y)) L.push([it.y, () => {
       const b = calm ? 0 : Math.sin(w.t * 3 + it.x) * 3;
       if (w.way === 'grow') { shadow(it.x, it.y + 3, 15); c.fillStyle = 'rgba(255,255,255,.88)'; c.beginPath(); c.arc(it.x, it.y - 18 + b, 20, 0, 7); c.fill(); c.strokeStyle = Art.PENCIL; c.lineWidth = 2; c.stroke(); emo(food, it.x, it.y - 16 + b, 25); }
-      else if (w.way === 'pool') { c.fillStyle = '#8fd0ea'; c.strokeStyle = Art.PENCIL; c.lineWidth = 2.6; c.beginPath(); c.ellipse(it.x, it.y, 44, 19, 0, 0, 7); c.fill(); c.stroke(); c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2.4; const q = (w.t * .6 + it.x) % 1; c.beginPath(); c.ellipse(it.x, it.y, 12 + q * 24, 5 + q * 10, 0, 0, 7); c.stroke(); if (!(it.hide > 0)) emo(alive, it.x + Math.sin(w.t * 1.3 + it.y) * 13, it.y - 9 + b * .6, 33, Math.cos(w.t * 1.3 + it.y) > 0 ? 1 : -1); }
+      else if (w.way === 'pool') { Art.pool(c, it.x, it.y, 46, 20); c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1.8; const q = (w.t * .6 + it.x) % 1; c.beginPath(); c.ellipse(it.x, it.y, 12 + q * 24, 5 + q * 10, 0, 0, 7); c.stroke(); if (!(it.hide > 0)) emo(alive, it.x + Math.sin(w.t * 1.3 + it.y) * 13, it.y - 9 + b * .6, 33, Math.cos(w.t * 1.3 + it.y) > 0 ? 1 : -1); }
       else { const hop = it.st === 'run' ? Math.abs(Math.sin(w.t * 13)) * 13 : Math.max(0, b) * .5; shadow(it.x, it.y + 2, 17); emo(alive, it.x, it.y - 15 - hop, SLOW.includes(food) ? 29 : 37, it.face); if (it.st !== 'run' && it.runs > 3) label(c, 'tired', it.x, it.y - 48, 17, '#3a3842', 'rgba(255,255,255,.9)'); }
     }]); });
     w.herbs.forEach(h => { if (seen(h.x, h.y) && w.fog[zoneAt(h.x, h.y)] < 1) L.push([h.y, () => { const b = calm ? 0 : Math.sin(w.t * 2.6 + h.x) * 3; shadow(h.x, h.y + 3, 14); c.fillStyle = '#e2f6cf'; c.strokeStyle = '#3f8a3a'; c.lineWidth = 3; c.beginPath(); c.arc(h.x, h.y - 18 + b, 19, 0, 7); c.fill(); c.stroke(); emo('🍀', h.x, h.y - 17 + b, 24); }]); });
-    { const p = zc(STONES); if (w.fog[STONES] < 1 && seen(p.x, p.y)) { [[-66, -30, 1.35], [-24, -52, 1.6], [26, -52, 1.55], [68, -30, 1.35]].forEach((q, k) => L.push([p.y + q[1], () => { c.save(); c.translate(p.x + q[0], p.y + q[1]); c.scale(q[2], q[2] * 1.4); Art.deco(c, 'rock', k); c.restore(); }])); tags.push(() => label(c, 'Meeting Stones', p.x, p.y - 8, 21, '#3a3842', 'rgba(255,255,255,.92)')); } }
+    { const p = zc(STONES); if (w.fog[STONES] < 1 && seen(p.x, p.y)) { [[-80, -22, 1.05], [-30, -50, 1.25], [30, -50, 1.2], [82, -22, 1.05]].forEach((q, k) => L.push([p.y + q[1], () => { c.save(); c.translate(p.x + q[0], p.y + q[1]); Art.shade(c, 5, 1, 34, 9, .45); c.scale(q[2], q[2]); Art.deco(c, w.water ? 'coral' : 'stone', k); c.restore(); }])); tags.push(() => label(c, 'Meeting Stones', p.x, p.y - 8, 21, '#3a3842', 'rgba(255,255,255,.92)')); } }
+    { const p = rockAt(); if (w.fog[ROCKZ] < 1 && seen(p.x, p.y)) { L.push([p.y, () => { c.save(); c.translate(p.x, p.y); Art.shade(c, 0, 1, 50, 12, .5); c.scale(1.15, 1.15); Art.deco(c, 'moonstone', 0); c.restore(); }]); tags.push(() => label(c, 'Moonstone', p.x, p.y + 24, 21, '#26356e', 'rgba(236,244,255,.94)')); } }
     w.rivals.forEach(r => { if (seen(r.x, r.y)) { L.push([r.y, () => {
       if (w.fog[zoneAt(r.x, r.y)] >= 1) return; put(c, r.an, r, .92, { t: w.t + r.id, walk: r.walk, hurt: r.mode === 'flee' });    }]); tags.push(() => { if (w.fog[zoneAt(r.x, r.y)] >= 1) return;
       label(c, r.friend ? r.clan + ' 💛' : r.clan, r.x, r.y + 19, 19, '#fff', RIVAL_COL[r.id]);
@@ -577,13 +650,13 @@
       if (r.mode === 'steal') { c.lineWidth = 9; c.strokeStyle = '#fff'; c.beginPath(); c.arc(r.x, r.y - 128, 17, 0, 7); c.stroke(); c.strokeStyle = '#c93350'; c.beginPath(); c.arc(r.x, r.y - 128, 17, -1.57, -1.57 + 6.28 * r.t / 8); c.stroke(); }
     }); } });
     if (w.chief && seen(w.chief.x, w.chief.y)) L.push([w.chief.y, () => put(c, w.chief.an, w.chief, 1.5, { t: w.t, crown: true })]);
-    [[13, .62], [26, .62]].forEach((q, k) => { const p = w.trail[Math.min(q[0], w.trail.length - 1)]; if (p) L.push([p.y - .5, () => put(c, w.an, { x: p.x + (k ? -34 : 30) * (w.me.walk < .3 ? 1 : .4), y: p.y + (k ? 8 : -12), face: p.face }, q[1], { t: w.t + k + 3, walk: w.me.walk })]); });
-    L.push([w.me.y, () => { const hopY = w.leap ? Math.sin(Math.min(1, w.leap.t) * 3.14) * 46 : 0; c.save(); if (w.stalk && !w.leap) { c.translate(w.me.x, w.me.y); c.scale(1.05, .8); c.translate(-w.me.x, -w.me.y); } else if (hopY) c.translate(0, -hopY); put(c, w.an, w.me, 1.02, { t: w.t, walk: w.me.walk, mouth: w.mark || w.leap ? .6 : 0 }); c.restore(); if (w.carry && !w.mark) { const top = w.me.y - (w.an.art.tall ? 158 : 118), n = w.carry; c.fillStyle = 'rgba(255,255,255,.92)'; c.strokeStyle = Art.PENCIL; c.lineWidth = 2.2; c.beginPath(); c.ellipse(w.me.x, top, 13 + n * 10, 17, 0, 0, 7); c.fill(); c.stroke(); c.font = '21px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000'; for (let i = 0; i < n; i++) c.fillText(w.an.steals.food[0], w.me.x + (i - (n - 1) / 2) * 19, top + 1); } if (w.mark) { c.lineWidth = 9; c.strokeStyle = '#fff'; c.beginPath(); c.arc(w.me.x, w.me.y - 128, 17, 0, 7); c.stroke(); c.strokeStyle = MINE; c.beginPath(); c.arc(w.me.x, w.me.y - 128, 17, -1.57, -1.57 + 6.28 * w.mark.t); c.stroke(); } }]);
+    [[13, .62], [26, .62]].forEach((q, k) => { const p = w.trail[Math.min(q[0], w.trail.length - 1)]; if (p) L.push([p.y - .5, () => put(c, w.an, { x: p.x + (k ? -34 : 30) * (w.me.walk < .3 ? 1 : .4), y: p.y + (k ? 8 : -12), face: p.face }, q[1], { t: w.t + k + 3, walk: w.me.walk })]); if (p && k && w.moon && w.moon.star) tags.push(() => { const x = p.x - 34 * (w.me.walk < .3 ? 1 : .4), y = p.y + 8; emo('🍀', x, y - 78, 22); label(c, 'Medicine ' + low(w.an), x, y + 17, 16, '#fff', '#3f8a3a'); }); });
+    L.push([w.me.y, () => { const hopY = w.leap ? Math.sin(Math.min(1, w.leap.t) * 3.14) * 46 : 0; c.save(); if (w.stalk && !w.leap) { c.translate(w.me.x, w.me.y); c.scale(1.05, .8); c.translate(-w.me.x, -w.me.y); } else if (hopY) c.translate(0, -hopY); put(c, w.an, w.me, 1.02, { t: w.t + 2, walk: w.me.walk, mouth: w.mark || w.leap ? .6 : 0 }); c.restore(); if (w.carry && !w.mark) { const top = w.me.y - (w.an.id === 'giraffe' ? 180 : 134), n = w.carry; c.fillStyle = 'rgba(255,255,255,.92)'; c.strokeStyle = Art.PENCIL; c.lineWidth = 2.2; c.beginPath(); c.ellipse(w.me.x, top, 13 + n * 10, 17, 0, 0, 7); c.fill(); c.stroke(); c.font = '21px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000'; for (let i = 0; i < n; i++) c.fillText(w.an.steals.food[0], w.me.x + (i - (n - 1) / 2) * 19, top + 1); } if (w.mark) { c.lineWidth = 9; c.strokeStyle = '#fff'; c.beginPath(); c.arc(w.me.x, w.me.y - 128, 17, 0, 7); c.stroke(); c.strokeStyle = MINE; c.beginPath(); c.arc(w.me.x, w.me.y - 128, 17, -1.57, -1.57 + 6.28 * w.mark.t); c.stroke(); } }]);
     L.sort((a, b) => a[0] - b[0]).forEach(q => q[1]());
     w.fog.forEach((f, z) => { if (f > 0) { const zx = z % COLS * ZW, zy = Math.floor(z / COLS) * ZH; if (zx + ZW + 60 > x0 && zx - 60 < x1 && zy + ZH + 60 > y0 && zy - 60 < y1) { c.globalAlpha = f; c.drawImage(fogSprite(), zx - 46, zy - 46); c.globalAlpha = 1; } } });
     if (w.night > .01) {   /* moonlight: dark blue everywhere, with a soft glow around you and the stones */
-      c.save(); c.globalCompositeOperation = 'multiply'; c.globalAlpha = w.night; c.fillStyle = '#8c98da'; c.fillRect(x0 - 200, y0 - 200, x1 - x0 + 400, y1 - y0 + 400); c.globalCompositeOperation = 'source-over'; c.globalAlpha = w.night * .42; c.fillStyle = '#1d2878'; c.fillRect(x0 - 200, y0 - 200, x1 - x0 + 400, y1 - y0 + 400); c.globalAlpha = w.night; c.globalCompositeOperation = 'screen'; const sp = zc(STONES);
-      [[w.me.x, w.me.y - 40, 190, .26], [sp.x, sp.y - 20, 240, .4]].forEach(q => { const gr = c.createRadialGradient(q[0], q[1], 0, q[0], q[1], q[2]); gr.addColorStop(0, `rgba(255,238,170,${q[3]})`); gr.addColorStop(1, 'rgba(255,238,170,0)'); c.fillStyle = gr; c.fillRect(q[0] - q[2], q[1] - q[2], q[2] * 2, q[2] * 2); });
+      c.save(); c.globalCompositeOperation = 'multiply'; c.globalAlpha = w.night; c.fillStyle = '#8c98da'; c.fillRect(x0 - 200, y0 - 200, x1 - x0 + 400, y1 - y0 + 400); c.globalCompositeOperation = 'source-over'; c.globalAlpha = w.night * .24; c.fillStyle = '#1d2878'; c.fillRect(x0 - 200, y0 - 200, x1 - x0 + 400, y1 - y0 + 400); c.globalAlpha = w.night; c.globalCompositeOperation = 'screen'; const sp = w.moon ? moonSpot() : zc(STONES);
+      [[w.me.x, w.me.y - 40, 200, .13], [sp.x, sp.y - 50, 240, .4]].forEach(q => { const gr = c.createRadialGradient(q[0], q[1], 0, q[0], q[1], q[2]); gr.addColorStop(0, `rgba(255,238,170,${q[3]})`); gr.addColorStop(1, 'rgba(255,238,170,0)'); c.fillStyle = gr; c.fillRect(q[0] - q[2], q[1] - q[2], q[2] * 2, q[2] * 2); });
       c.globalCompositeOperation = 'source-over'; for (let i = 0; i < 16; i++) { const fx = x0 + ((i * 211 + Math.sin(w.t * .6 + i) * 60) % (x1 - x0)), fy = y0 + ((i * 137 + Math.cos(w.t * .5 + i * 2) * 50) % (y1 - y0)); c.globalAlpha = w.night * (.45 + .45 * Math.sin(w.t * 3 + i * 1.7)); c.fillStyle = '#fff3a0'; c.beginPath(); c.arc(fx, fy, 3.4, 0, 7); c.fill(); } c.restore();
     }
     tags.forEach(f => f());
@@ -594,31 +667,38 @@
       const sx = (e.x - w.cam.x) * v.s + pw / 2, sy = (e.y - 40 - w.cam.y) * v.s + ph / 2; if (sx > 20 && sx < pw - 20 && sy > 20 && sy < ph - 20) return;
       const an = Math.atan2(sy - ph / 2, sx - pw / 2), x = clamp(sx, 46, pw - 46), y = clamp(sy, 190, ph - 210 < 200 ? ph - 60 : ph - 210); c.save(); c.translate(x, y); c.fillStyle = col; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 21, 0, 7); c.fill(); c.stroke(); c.rotate(an); c.beginPath(); c.moveTo(25, -9); c.lineTo(38, 0); c.lineTo(25, 9); c.closePath(); c.fill(); c.stroke(); c.rotate(-an); c.font = '22px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(txt, 0, 1); c.restore();
     };
-    if (w.chief) point(w.chief, '#c98a14', '👑'); if (w.moon) { const sp = zc(STONES); point({ x: sp.x, y: sp.y + 40 }, '#2b3a80', '🌕'); } w.rivals.forEach(r => { if (r.mode === 'sneak' || r.mode === 'steal') point(r, '#c93350', '!'); });
+    if (w.chief) point(w.chief, '#c98a14', '👑'); if (w.moon) point(moonSpot(), '#2b3a80', w.moon.star === 'go' ? '⭐' : w.moon.star ? '🏕️' : '🌕'); w.rivals.forEach(r => { if (r.mode === 'sneak' || r.mode === 'steal') point(r, '#c93350', '!'); });
     if (Math.floor(w.t * 12) !== w.mt) { w.mt = Math.floor(w.t * 12); drawMini(); }
   }
   function drawMini() {
-    const w = world, cv = $('mini-canvas'), c = cv.getContext('2d'), W = cv.width, H = cv.height, sx = W / WW, sy = H / WH; c.fillStyle = '#f1f5f7'; c.fillRect(0, 0, W, H);
-    w.owner.forEach((o, z) => { if (!w.seen[z]) return; const x = z % COLS * W / COLS, y = Math.floor(z / COLS) * H / ROWS; c.globalAlpha = 1; c.fillStyle = w.place.ground; c.fillRect(x, y, W / COLS + .5, H / ROWS + .5); if (!o) return; c.fillStyle = o === 1 ? MINE : RIVAL_COL[o]; c.globalAlpha = o === 1 && z !== DEN ? .3 + .6 * w.scent[z] : .85; c.fillRect(x + 1, y + 1, W / COLS - 2, H / ROWS - 2); }); c.globalAlpha = 1;
+    const w = world, cv = $('mini-canvas'), c = cv.getContext('2d'), W = cv.width, H = cv.height, sx = W / WW, sy = H / WH; c.fillStyle = '#d9c79c'; c.fillRect(0, 0, W, H); if (!w.tiny) { w.tiny = document.createElement('canvas'); w.tiny.width = W; w.tiny.height = H; const q = w.tiny.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(w.ground, 0, 0, W, H); }
+    w.owner.forEach((o, z) => { if (!w.seen[z]) return; const x = z % COLS * W / COLS, y = Math.floor(z / COLS) * H / ROWS; c.globalAlpha = 1; c.drawImage(w.tiny, x, y, W / COLS, H / ROWS, x, y, W / COLS + .5, H / ROWS + .5); if (!o) return; c.fillStyle = o === 1 ? MINE : RIVAL_COL[o]; c.globalAlpha = o === 1 && z !== DEN ? .22 + .43 * w.scent[z] : .62; c.fillRect(x + 1, y + 1, W / COLS - 2, H / ROWS - 2); }); c.globalAlpha = 1;
     const dot = (e, r, f) => { c.fillStyle = f; c.strokeStyle = Art.PENCIL; c.lineWidth = 2; c.beginPath(); c.arc(e.x * sx, e.y * sy, r, 0, 7); c.fill(); c.stroke(); };
     w.marks.forEach(k => { if (k.found) { c.fillStyle = '#ffd766'; c.strokeStyle = Art.PENCIL; c.lineWidth = 1.6; const x = k.x * sx, y = k.y * sy; c.beginPath(); c.moveTo(x, y - 6); c.lineTo(x + 5, y + 4); c.lineTo(x - 5, y + 4); c.closePath(); c.fill(); c.stroke(); } });
-    w.rivals.forEach(r => { const bad = r.mode === 'sneak' || r.mode === 'steal'; if (bad || w.seen[zoneAt(r.x, r.y)]) dot(r, bad ? 5 + Math.sin(w.t * 10) : 4, bad ? '#ffd766' : RIVAL_COL[r.id]); }); if (w.chief) dot(w.chief, 6, '#ffd766'); dot(w.me, 5.5, '#fff');
+    w.rivals.forEach(r => { const bad = r.mode === 'sneak' || r.mode === 'steal'; if (bad || w.seen[zoneAt(r.x, r.y)]) dot(r, bad ? 5 + Math.sin(w.t * 10) : 4, bad ? '#ffd766' : RIVAL_COL[r.id]); }); if (w.seen[ROCKZ]) dot(rockAt(), 4.5, '#cfe4ff'); if (w.chief) dot(w.chief, 6, '#ffd766'); dot(w.me, 5.5, '#fff');
   }
   /* the big fold-out map, like the one at the front of an adventure book */
   function openMapSheet() {
     if (!world || screen !== 'roam' || paused()) return; const w = world; snd.tap();
     modal(`<h2>The map of ${esc(w.clan)}</h2><canvas id="big-map"></canvas><p>${w.seen.filter(x => !x).length ? 'Walk into the fog to draw more of the map.' : 'You explored every piece of this place!'}</p><div class="row"><button class="oval go">Back to exploring</button></div>`, r => { $('modal-sheet').classList.add('wide'); on(r, '.go', closeModal); });
-    const { c, w: W, h: H } = fit($('big-map')), zw = W / COLS, zh = H / ROWS, k = W / WW, small = W < 560; c.fillStyle = '#f7f3ea'; c.fillRect(0, 0, W, H); const all = new Path2D(); all.rect(0, 0, W, H);
-    w.owner.forEach((o, z) => { const x = z % COLS * zw, y = Math.floor(z / COLS) * zh; if (!w.seen[z]) { label(c, '?', x + zw / 2, y + zh / 2, small ? 20 : 30, '#b9b2a4'); return; } c.fillStyle = w.place.ground; c.globalAlpha = .7; c.fillRect(x, y, zw, zh); if (o) { c.fillStyle = TINT[o]; c.globalAlpha = .7; c.fillRect(x, y, zw, zh); } c.globalAlpha = 1; });
-    Art.rub(c, [all], .35);
-    w.decos.forEach((d, i) => { if (i % 2 && w.seen[zoneAt(d.x, d.y - 1)]) { const q = small ? .3 : .42; c.drawImage(decoSprite(d.kind, d.seed), d.x * k - 50 * q, d.y * k - 92 * q, 100 * q, 105 * q); } });
+    const { c, w: W, h: H } = fit($('big-map')), zw = W / COLS, zh = H / ROWS, k = W / WW, small = W < 560; c.imageSmoothingQuality = 'high'; Art.parchment(c, W, H);
+    /* land you have seen, painted onto old map paper with soft edges */
+    { const lay = document.createElement('canvas'), d = c.getTransform().a; lay.width = W * d; lay.height = H * d; const q = lay.getContext('2d'); q.scale(d, d); q.filter = `blur(${zw * .055}px)`; w.owner.forEach((o, z) => { if (w.seen[z]) { q.fillStyle = '#000'; q.fillRect(z % COLS * zw - 1, Math.floor(z / COLS) * zh - 1, zw + 2, zh + 2); } }); q.filter = 'none'; q.globalCompositeOperation = 'source-in'; q.drawImage(w.ground, 0, 0, W, H); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(222,190,132,.24)'; q.fillRect(0, 0, W, H); w.owner.forEach((o, z) => { if (o && w.seen[z]) { q.fillStyle = o === 1 ? MINE : RIVAL_COL[o]; q.globalAlpha = .2; q.fillRect(z % COLS * zw, Math.floor(z / COLS) * zh, zw, zh); } }); c.drawImage(lay, 0, 0, W, H); }
+    w.owner.forEach((o, z) => { if (!w.seen[z]) label(c, '?', (z % COLS + .5) * zw, (Math.floor(z / COLS) + .5) * zh, small ? 20 : 30, 'rgba(112,82,46,.6)'); });
+    w.decos.slice().sort((a, b) => a.y - b.y).forEach(d => { if (d.seed % 3 && w.seen[zoneAt(d.x, d.y - 1)]) { const q = small ? .32 : .5; c.save(); c.translate(d.x * k, d.y * k); Art.shade(c, 2, 0, 16 * q, 5 * q, .4); c.scale(q, q); Art.deco(c, d.kind, d.seed); c.restore(); } });
+    if (w.seen[STONES]) [[-46, 0], [-16, -18], [18, -18], [48, 0]].forEach((q, i) => { const p = zc(STONES), z = small ? .34 : .56; c.save(); c.translate(p.x * k + q[0] * z, p.y * k + (q[1] - 8) * z); c.scale(z, z); Art.deco(c, w.water ? 'coral' : 'stone', i); c.restore(); });
+    if (w.seen[ROCKZ]) { const p = rockAt(), z = small ? .34 : .55; c.save(); c.translate(p.x * k, p.y * k); c.scale(z, z); Art.deco(c, 'moonstone', 0); c.restore(); }
     c.lineWidth = small ? 2.4 : 3.4; c.setLineDash([9, 6]); c.lineCap = 'round';
     w.owner.forEach((o, z) => { if (!o || !w.seen[z]) return; const X = z % COLS, Y = Math.floor(z / COLS), x = X * zw + 2, y = Y * zh + 2, x2 = x + zw - 4, y2 = y + zh - 4; c.strokeStyle = o === 1 ? MINE : RIVAL_COL[o]; c.beginPath(); if (!X || w.owner[z - 1] !== o) { c.moveTo(x, y); c.lineTo(x, y2); } if (X === COLS - 1 || w.owner[z + 1] !== o) { c.moveTo(x2, y); c.lineTo(x2, y2); } if (!Y || w.owner[z - COLS] !== o) { c.moveTo(x, y); c.lineTo(x2, y); } if (Y === ROWS - 1 || w.owner[z + COLS] !== o) { c.moveTo(x, y2); c.lineTo(x2, y2); } c.stroke(); }); c.setLineDash([]);
     const fs = small ? 13 : 19;
     c.save(); c.translate(w.me.x * k, w.me.y * k + 6); const a = small ? .34 : .5; c.scale(w.me.face * a, a); Art.animal(c, w.an, { t: 1 }); c.restore();
-    w.marks.forEach(q => { if (!q.found && !q.told) return; c.save(); c.translate(q.x * k, q.y * k); const s = (small ? .5 : .8) * (q.kind === 'flower' || q.kind === 'mushroom' || q.kind === 'shell' || q.kind === 'star' || q.kind === 'grass' ? 1.5 : 1); c.scale(s, s); Art.deco(c, q.kind, q.seed); c.restore(); label(c, q.name, clamp(q.x * k, 62, W - 62), q.y * k + fs * .8, fs, '#3a3842', 'rgba(255,255,255,.9)'); });
+    w.marks.forEach(q => { if (!q.found && !q.told) return; c.save(); c.translate(q.x * k, q.y * k); const s = (small ? .5 : .8) * (BIG.includes(q.kind) ? .8 : 1.3); c.scale(s, s); Art.deco(c, q.kind, q.seed); c.restore(); label(c, q.name, clamp(q.x * k, 62, W - 62), q.y * k + fs * .8, fs, '#3a3842', 'rgba(255,255,255,.9)'); });
     w.rivals.forEach(r => { const zs = w.owner.map((o, z) => o === r.id && w.seen[z] ? zc(z) : null).filter(Boolean); if (zs.length) label(c, r.clan, clamp(zs.reduce((a, p) => a + p.x, 0) / zs.length * k, 48, W - 48), zs.reduce((a, p) => a + p.y, 0) / zs.length * k - zh * .3, fs + 3, '#fff', RIVAL_COL[r.id]); });
     if (w.seen[STONES]) { const q = zc(STONES); label(c, 'Meeting Stones', q.x * k, q.y * k, fs, '#3a3842', 'rgba(255,255,255,.9)'); }
+    if (w.seen[ROCKZ]) { const q = rockAt(); label(c, 'Moonstone', Math.min(q.x * k, W - 44), q.y * k + fs * .9, fs, '#26356e', 'rgba(236,244,255,.94)'); }
+    /* a compass, like on a real map */
+    { const R0 = small ? 15 : 27; c.save(); c.translate(W - R0 * 1.7, H - R0 * 1.8); c.strokeStyle = 'rgba(92,62,30,.85)'; c.lineWidth = 1.4; c.beginPath(); c.arc(0, 0, R0 * .62, 0, 7); c.stroke(); for (let i = 0; i < 8; i++) { c.save(); c.rotate(i * Math.PI / 4); const L = i % 2 ? R0 * .62 : R0; c.fillStyle = '#5c3e1e'; c.beginPath(); c.moveTo(0, -L); c.lineTo(R0 * .14, 0); c.lineTo(0, 0); c.fill(); c.fillStyle = '#f3e6c4'; c.beginPath(); c.moveTo(0, -L); c.lineTo(-R0 * .14, 0); c.lineTo(0, 0); c.fill(); c.restore(); } label(c, 'N', 0, -R0 * 1.22, R0 * .56, '#5c3e1e'); c.restore(); }
+    { const v = c.createRadialGradient(W / 2, H / 2, H * .5, W / 2, H / 2, W * .66); v.addColorStop(0, 'rgba(92,58,22,0)'); v.addColorStop(1, 'rgba(92,58,22,.34)'); c.fillStyle = v; c.fillRect(0, 0, W, H); }
     const p = zc(DEN); label(c, 'Camp', p.x * k, p.y * k - zh * .3, fs + 3, '#fff', MINE);
     if (w.chief) { c.font = `${fs + 10}px serif`; c.textAlign = 'center'; c.fillText('👑', w.chief.x * k, w.chief.y * k); }
   }
@@ -657,6 +737,7 @@
   function startBattle(r, defending, chief) {
     keys.clear(); finger = fingerEv = null; world.mark = null;
     const b = Battle.create(world.an, r.an, world.i + 1, !!chief, null, world.hp); world.stalk = false; world.leap = null; $('stalk-btn').classList.remove('on');
+    if (chief && world.brave) b.foe.hp = Math.round(b.foe.hp * .85);      // the Star Ancestors' advice helps
     battle = { b, r, chief: !!chief, defending, busy: false, t: 0, fx: [], me: { dx: 0, hurt: 0, mouth: 0 }, foe: { dx: 0, hurt: 0, mouth: 0 }, shown: { me: b.me.hp, foe: b.foe.hp }, decos: [-.44, -.3, .28, .45].map((x, k) => ({ x, kind: world.place.deco[k], seed: k })) };
     show('battle'); Snd.call(r.an.id); $('battle-log').textContent = chief ? `The leader wants to battle ${world.clan}!` : defending ? `You caught ${r.clan} on your land!` : `${r.clan} wants you off their land!`; drawBattleUI();
   }
@@ -727,11 +808,11 @@
   const cvB = $('battle-canvas');
   function drawBattle() {
     const B = battle, w = world, { c, w: W, h: H } = fit(cvB), p = w.place, b = B.b, now = B.t, panel = $('battle-panel').offsetHeight, floor = Math.max(H * .42, H - panel - 12), hud = $('battle-hud').getBoundingClientRect().bottom + 6;
-    c.fillStyle = p.sky; c.fillRect(0, 0, W, H); const hz = hud + (floor - hud) * .5;
-    c.fillStyle = p.patch; c.beginPath(); c.moveTo(0, hz); for (let x = 0; x <= W + 40; x += 40) c.lineTo(x, hz + Math.sin(x * .011) * 12); c.lineTo(W, H); c.lineTo(0, H); c.fill(); c.lineWidth = 2.6; c.strokeStyle = 'rgba(58,56,66,.5)'; c.stroke();
-    c.fillStyle = p.ground; c.beginPath(); c.ellipse(W / 2, floor + H * .12, W * .75, H * .2, 0, 0, 7); c.fill(); const all = new Path2D(); all.rect(0, hz + 14, W, H - hz); Art.rub(c, [all], .25);
-    const sc = clamp(Math.min(W / 400, (floor - hud) / 118), .75, 2.5);
-    B.decos.forEach(d => { c.save(); c.translate(W / 2 + d.x * W, hz + 26 + (d.seed % 2) * 12); c.scale(sc * .62, sc * .62); Art.deco(c, d.kind, d.seed); c.restore(); });
+    const hz = Math.round(hud + (floor - hud) * .5), d = c.getTransform().a, key = [W, H, hz].join();
+    if (B.backKey !== key) { B.backKey = key; const q = B.back = document.createElement('canvas'); q.width = Math.round(W * d); q.height = Math.round(H * d); const g = q.getContext('2d'); g.scale(d, d); Art.view(g, W, H, hz, p, Art.terrain(p, w.water)); }
+    c.drawImage(B.back, 0, 0, W, H);
+    const sc = clamp(Math.min(W / 430, (floor - hud) / 126), .75, 2.5);
+    B.decos.forEach(d => { c.save(); c.translate(W / 2 + d.x * W, hz + 26 + (d.seed % 2) * 12); Art.shade(c, 4 * sc, 1, 24 * sc, 6 * sc, .4); c.scale(sc * .8, sc * .8); Art.deco(c, d.kind, d.seed); c.restore(); });
     const gap = Math.min(W * .25, sc * 122), X = { me: W / 2 - gap, foe: W / 2 + gap }, S1 = { me: sc, foe: sc * (B.chief ? 1.16 : .94) };
     const pos = {};
     ['foe', 'me'].forEach(k => {
@@ -741,7 +822,7 @@
       const hurt = F.hurt && now - F.hurt < .45; if (hurt) dx += Math.sin(now * 60) * 5; if (f.wobbly) rot = Math.sin(now * 6) * .07; if (B.over != null && ((k === 'me') !== B.over)) { rot = -.1; al = .9; }
       pos[k] = { x: X[k] + dx, y: floor + dy };
       if (k === 'me' && F.act && F.act.kind === 'team' && now - F.act.t < .8) [-52, -96].forEach((o, i) => { c.save(); c.translate(X.me + o * sc * .6 + dx * .92, floor + dy * .8 + (i ? 9 : -11)); c.scale(sc * .62, sc * .62); Art.animal(c, b.me.an, { t: now + i, walk: 1, mouth: .5 }); c.restore(); });
-      c.save(); c.globalAlpha = al; c.fillStyle = 'rgba(40,40,60,.17)'; c.beginPath(); c.ellipse(X[k] + dx, floor + 2, 44 * S1[k], 8 * S1[k], 0, 0, 7); c.fill(); c.translate(pos[k].x, pos[k].y); c.rotate(rot * dir); c.scale(dir * S1[k], S1[k]); Art.animal(c, f.an, { t: now, walk: F.act && now - F.act.t < .7 ? 1 : 0, mouth, hurt: hurt || (B.over != null && (k === 'me') !== B.over), crown: k === 'foe' && B.chief }); c.restore();
+      c.save(); c.globalAlpha = al; Art.shade(c, X[k] + dx, floor + 2, 66 * S1[k], 11 * S1[k], .5); c.translate(pos[k].x, pos[k].y); c.rotate(rot * dir); c.scale(dir * S1[k], S1[k]); Art.animal(c, f.an, { t: now + 2, walk: F.act && now - F.act.t < .7 ? 1 : 0, mouth, hurt: hurt || (B.over != null && (k === 'me') !== B.over), crown: k === 'foe' && B.chief }); c.restore();
       if (f.wobbly) for (let i = 0; i < 3; i++) { const a = now * 3 + i * 2.1; c.font = `${20 * sc * .7}px serif`; c.textAlign = 'center'; c.fillText('⭐', pos[k].x + dir * 24 * sc + Math.cos(a) * 26 * sc, pos[k].y - 88 * S1[k] + Math.sin(a) * 7 * sc); }
       if (f.guard) { c.lineWidth = 4; c.strokeStyle = 'rgba(47,127,208,.75)'; c.fillStyle = 'rgba(159,208,232,.3)'; c.beginPath(); c.ellipse(pos[k].x, pos[k].y - 40 * S1[k], 66 * S1[k], 58 * S1[k], 0, 0, 7); c.fill(); c.stroke(); }
     });

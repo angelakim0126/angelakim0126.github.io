@@ -55,10 +55,17 @@ place, and each animal has its own moves and its own things to steal.
   grows is simply gathered. Wounds last after a battle; healing herbs and the medicine animal at
   camp fix them. Once in every place the full moon rises, fighting stops, and the clans meet at the
   Meeting Stones, where you can ask for secrets, show your strength, or make a friend.
+- The Moonstone (Iris's idea): after the full moon, the medicine animal asks you to walk her to the
+  Moonstone. The Star Ancestors speak in a riddle, she carries it home, and the leader asks what it
+  means. The right answer brings help. The sayings are in `sayings()` in `game.js`.
 - `sound.js`: all music, animal voices and sound effects, made in the browser. No audio files.
-- `art.js`: draws every animal and plant. `battle.js`: battle rules. `game.js`: everything else.
+- Art, in the "real nature" style Iris picked: `art/` holds small painted pictures of every animal pose
+  and plant, and `sprites.js` lists them. They are made by the scripts in `tools/`, so don't edit
+  them by hand: change `tools/beasts-a.js`, `beasts-b.js` or `scene.js`, then run `tools/bake.py`.
+- `art.js`: shows those pictures and paints the ground, sky and mist. `battle.js`: battle rules. `game.js`: everything else.
 - `math.js`: the brain break. Every 5 minutes of play, one puzzle in the style of AoPS / Beast
-  Academy level 3 has to be solved to keep playing. A wrong answer gives a hint; three wrong
+  Academy level 3 has to be solved to keep playing. They are short stories with easy numbers, with no
+  "how many ways" counting puzzles, and a hint button. A wrong answer gives a hint; three wrong
   answers show the solution and give a new puzzle. It gets harder or easier to match her.
   To change how often it appears, edit `BREAK_MS` near the top of `game.js`.
 - Progress and the 5-minute clock are saved in the browser, so reloading does not skip the math.
