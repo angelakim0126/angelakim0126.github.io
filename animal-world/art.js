@@ -450,7 +450,7 @@
     const w = r.width || +canvas.getAttribute('width'), h = r.height || +canvas.getAttribute('height');
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
     const c = canvas.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
-    const s = Math.min(w / 164, h / 118); c.translate(w / 2 + 9 * s, h - 9 * s); c.scale(s, s);
+    const s = Math.min(w / 164, h / 128); c.translate(w / 2 + 9 * s, h - 9 * s); c.scale(s, s);
     c.fillStyle = 'rgba(50,40,60,.14)'; c.fill(ell(0, 0, 42, 6)); animal(c, an, o || { t: 1 });
   }
 

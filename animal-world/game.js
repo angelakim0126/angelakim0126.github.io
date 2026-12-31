@@ -419,6 +419,7 @@
     if (brainOpen()) return brainKey(e);
     if (modalOpen()) { if (e.key === 'Escape' && $('modal-sheet').querySelector('.no, [data-a=back]')) closeModal(); return; }
     if (e.target.tagName === 'INPUT') return;
+    if (screen === 'book' && !$('book-spread').hidden && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { $('book-spread').querySelector(e.key === 'ArrowRight' ? '.nx' : '.pv').click(); return; }
     if (screen === 'roam') { if (KEYMAP[e.key]) { keys.add(KEYMAP[e.key]); e.preventDefault(); } else if (e.key === ' ' || e.key === 'm') { e.preventDefault(); pressMark(); } }
     else if (screen === 'battle' && /^[1-5]$/.test(e.key)) { const b = $('battle-moves').children[+e.key - 1]; if (b && !b.disabled) b.click(); }
   });
