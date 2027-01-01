@@ -259,3 +259,8 @@ h2 { font-size: 2rem; }
 .signs button { width: 62px; height: 62px; font-size: 2rem; line-height: 1; border: 2.4px solid var(--pencil); border-radius: 50%; background: #fff; padding: 0; } .signs button:disabled { opacity: .3; cursor: default; }
 #modal-sheet details { max-width: 560px; margin: 6px auto 0; } #modal-sheet summary { font: 400 1.3rem/1.2 var(--hand); cursor: pointer; padding: 10px; }
 @media (max-width: 480px) { .slots, .signs { gap: 6px; } .slots button { width: 58px; height: 58px; font-size: 2rem; } .signs { flex-wrap: nowrap; } .signs button { width: 44px; height: 44px; font-size: 1.45rem; flex: 0 1 44px; } }
+
+/* ---- the clan, number 7 and the zoo ---- */
+.kin { gap: 12px 10px; margin-top: 10px; } .kin figure { width: 132px; } .kin canvas { width: 132px !important; height: 92px !important; }
+.spot.dark .place { background: rgba(64,46,98,.92); color: #fff; } .spot.dark.done .place { background: rgba(253,253,251,.9); color: inherit; } .spot.dark.locked .num { background: #cfc8de; } .spot.dark.now .num, .spot.dark.now .play { --fill: #c9aef0; }
+.zoo { text-align: center; font: 400 1.35rem/1.2 var(--hand); margin: 2px 0 12px; }

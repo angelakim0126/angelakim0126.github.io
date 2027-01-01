@@ -46,7 +46,8 @@ Iris drew the design on one sheet of paper: a door from Isa's Mountain, a sectio
 "things about" the animals. Her rules: your pride stays the same while every level is a new
 place, and each animal has its own moves and its own things to steal.
 
-- `animals.js`: the 37 animals (facts, moves, what they steal, photo credits) and the 42 places.
+- `animals.js`: the 57 animals (facts, moves, what they steal, photo credits) and the 48 places. `zoo: true`
+  means it is on the San Diego Zoo's own animal list (zoo.sandiegozoo.org/animals, checked January 2027).
   To add an animal, add one entry here.
 - Exploring works like clans in an animal adventure book (Iris's idea): name your clan, clear the
   fog, discover special places, carry food home to camp, and mark borders with scent. Scent fades
@@ -68,7 +69,13 @@ place, and each animal has its own moves and its own things to steal.
   around and talking, and a special event.
 - The special event changes every time: news, a story, a jump contest, a quarrel to settle,
   naming a new warrior, or a promise. All the words are in `stories.js`.
-- After all 6 places, "Start a new adventure" plays the mountain again with the same animal and clan,
+- The clan (`kinOf()` in `game.js`): more animals of your own kind, with names and different coats (`COATS` in
+  `art.js`). They live at camp and say things when you walk by. One more joins after every place you win.
+- Bad guys (Iris's idea): one each in places 2, 4 and 6 (`darkOf()`, `startBad()`). When they die, no star comes for
+  them and their shadows sink into the Dark Forest. Names and words are `BADNAMES`, `BADPOOL` and `BAD` in `stories.js`.
+- Number 7, the Dark Forest (`startDark()`): four other clans join, they beat the three shadows, and together
+  they destroy the forest with light. She can leave and come back; it remembers how far she got.
+- After that, "Start a new adventure" plays the mountain again with the same animal and clan,
   but new neighbors and problems. Finished places can be played again any time.
 - The secret journey (Iris's idea): after 3 places, four leaders meet in secret and each whispers one sign
   of a key and a clue about its place. One friend from every clan comes along through three faraway lands

@@ -83,7 +83,13 @@ const tabbyMark = (x, y, c, f, m) => { if (m > 3.4) return; const w = f(x * .06,
 const spotMark = (x, y, c, f, m) => { if (m > 3.4) return; const q = cells(x * .24, y * .27); put(c, DARK, K((.3 - q[0]) * 9)); };
 const roseMark = (x, y, c, f, m) => { if (m > 3.4) return; const u = m > 2.4 ? .3 : .125, q = cells(x * u, y * u * 1.12), n = f(x * .3, y * .3); if (m > 2.4) { put(c, [70, 66, 64], K((.3 - q[0]) * 8)); return; } const ring = K((q[0] - .2) * 12) * K((.44 - q[0]) * 12) * K((n - .34) * 9); put(c, [72, 68, 66], ring); put(c, [158, 152, 142], K((.2 - q[0]) * 8) * .5); };
 
+/* rings with a warm middle: jaguars have big ones with dots inside, leopards have small ones */
+const ringMark = (u0, ink, mid, dot) => (x, y, c, f, m) => { if (m > 3.4) return; const u = m > 2.4 ? .3 : u0, q = cells(x * u, y * u * 1.12), n = f(x * .3, y * .3); if (m > 2.4) { put(c, ink, K((.3 - q[0]) * 8)); return; } put(c, mid, K((.3 - q[0]) * 8) * .6); put(c, ink, K((q[0] - .24) * 12) * K((.47 - q[0]) * 12) * K((n - .43) * 9)); if (dot) put(c, ink, K((.085 - q[0]) * 30)); };
 const CAT = {
+  jaguar: { c: '#c8924c', l: '#f0e0c0', H: 52, len: 1, rb: 20.4, rw: 18, rh: 17.4, paw: 8.6, legk: 1.14, hs: 1.1, hx: 61, hy: -76, ear: 'round', eye: '#b98a34', nose: '#8d5a50', mark: ringMark(.1, [40, 28, 22], [156, 98, 46], 1), tail: [[-50, -58, 4.2], [-66, -48, 3.8], [-76, -32, 3.6], [-88, -28, 3.4], [-95, -36, 2]], tip: '#2e211c', tipAt: 3 },
+  leopard: { c: '#dcb478', l: '#f6ead2', H: 56, len: 1, rb: 18, rw: 15, rh: 15.6, paw: 8, legk: 1.06, hs: .96, hx: 60, hy: -82, sn: .84, ear: 'round', eye: '#8fb0a0', nose: '#8d5a50', mark: ringMark(.15, [50, 36, 28], [186, 130, 74]), tail: [[-48, -60, 5], [-66, -52, 5], [-82, -38, 5.2], [-98, -42, 5], [-105, -54, 3]] },
+  mountainlion: { c: '#b98a5c', l: '#efe2cc', H: 58, len: 1.02, rb: 17.6, rw: 14.4, rh: 16, paw: 7.8, legk: 1.04, hs: .9, hx: 62, hy: -84, sn: .7, ear: 'round', eye: '#b3a24e', nose: '#a4655a', mark: (x, y, c, f, m) => { if (m < 2.4) put(c, [142, 100, 66], K((f(x * .06, y * .1) - .5) * 4) * .5); }, tail: [[-50, -62, 4.4], [-68, -54, 4.2], [-82, -36, 4.2], [-97, -32, 4.2], [-106, -42, 2.6]], tip: '#4a3428', tipAt: 3 },
+  serval: { c: '#d3a768', l: '#f6ebd4', H: 62, len: .78, rb: 15, rw: 11.6, rh: 13, paw: 5.8, legk: .84, hs: .8, hx: 48, hy: -92, sn: .74, ear: 'tall', earK: 1.55, eye: '#b9a04c', mark: (x, y, c, f, m) => { if (m > 3.4) return; const q = cells(x * .15, y * .17); put(c, [44, 32, 26], K((.3 - q[0]) * 9)); }, tail: [[-36, -64, 3.4], [-48, -58, 3.2], [-56, -46, 3.2], [-60, -36, 2]], tip: '#2e211c', tipAt: 2 },
   housecat: { kitty: 1, c: '#c08548', l: '#f1e2c8', H: 41, len: .82, rb: 13.6, rw: 12, rh: 12.4, rs: 10, paw: 4.9, legk: .86, hs: 1.12, hx: 40, hy: -66, eye: '#a9b64e', mark: tabbyMark, pawc: '#ecd9ba', tail: [[-36, -44, 3.6], [-52, -40, 3.2], [-64, -50, 3.2], [-68, -68, 3.2], [-62, -82, 1.8]], arch: 1 },
   lynx: { c: '#b29a7a', l: '#ece4d6', H: 54, len: .82, rb: 17, rw: 14.4, rh: 15.4, paw: 9.4, legk: 1.14, hs: 1.02, hx: 48, hy: -86, sn: .6, ear: 'tuft', earK: 1, eye: '#c39a45', nose: '#8d5a50', mark: (x, y, c, f, m) => { if (m < 2.4) put(c, [104, 78, 56], K((.2 - cells(x * .2, y * .2)[0]) * 9) * .7); }, tail: [[-36, -60, 4.6], [-44, -62, 4.6], [-50, -58, 4]], tip: '#231d1b', tipAt: 1, ruff: ['#efe8dc', '#8c7760'] },
   cheetah: { c: '#d2a566', l: '#f1e4c8', H: 65, len: .98, rb: 17.4, rw: 12, rh: 14, paw: 6.4, legk: .84, hs: .84, hx: 62, hy: -93, sn: .72, ear: 'round', eye: '#b8752c', tear: 1, mark: spotMark, tail: [[-46, -68, 3.4], [-64, -62, 2.9], [-78, -46, 2.9], [-92, -46, 3], [-99, -52, 1.6]], tip: '#2e211c', tipAt: 3, arch: -1 },
@@ -150,6 +156,7 @@ const BEAR = {
   brownbear: { c: '#76502f', l: '#96704c', muz: '#a98360', H: 52, len: 1, rb: 24, rw: 22, rh: 20.4, rs: 17, paw: 9.6, hs: 1, hx: 70, hy: -66, hump: 1, claw: '#d3c3a0' },
   polarbear: { c: '#e6dfcd', l: '#f5f0e3', muz: '#ece5d4', H: 56, len: 1.06, rb: 23, rw: 22, rh: 21, rs: 16.4, paw: 10, hs: .88, hx: 80, hy: -76, long: 1, claw: '#3a332e' },
   blackbear: { c: '#332e2d', l: '#4a4340', muz: '#9a7552', H: 49, len: .92, rb: 21, rw: 20, rh: 18.6, rs: 15, paw: 8.4, hs: .92, hx: 62, hy: -66, claw: '#8d8478' },
+  sunbear: { c: '#26211f', l: '#3a3330', muz: '#b08a5e', H: 47, len: .8, rb: 18.6, rw: 16.6, rh: 16.4, rs: 14, paw: 8.6, hs: .92, hx: 53, hy: -66, claw: '#d8cbb0', chest: '#dfa63e' },
   panda: { c: '#ece8de', l: '#f8f5ee', muz: '#f4f0e6', H: 49, len: .88, rb: 24, rw: 24, rh: 21, rs: 17, paw: 9, hs: 1.06, hx: 58, hy: -64, panda: 1, claw: '#6b645c' }
 };
 function bear(id, P) {
@@ -160,6 +167,7 @@ function bear(id, P) {
   p.push(ell(-8 * o.len, b.y + 6, 32 * o.len, o.rw * .9, { c: o.c, z: 2, dir: PI * .95, fur: 2.6 })); if (o.hump) p.push(ell(b.sx - 3, b.y - 15, 20, 14, { c: o.c, z: 4, dir: PI * .85, fur: 3.4 }));
   if (o.panda) p.push(...chain([[b.sx - 1, b.y - 11, 9.4], [b.sx + 1, b.y - 1, 13], [b.sx + 1, b.y + 12, 12]], { c: black, z: 15, dir: PI * .6, fur: 2.6 }));
   p.push(...chain([[b.sx - 4, b.y - 4, o.rb * .92], [(b.sx + X) / 2 - 1, (b.y + Y) / 2 - 2, o.rb * (o.long ? .66 : .82)], [f(-5), g(1), 14.6 * s]], { c: hc, z: 5, dir: PI * .84, fur: 3 }));
+  if (o.chest) p.push(...chain([[b.sx + 9, b.y - 12, 2.6], [b.sx + 15, b.y + 1, 4.4], [b.sx + 11, b.y + 13, 3]], { c: o.chest, z: 20, flat: .5, dir: PI * .6, fur: 1.6 }));
   const i0 = p.length, op = P.open * .42, T = (x, y) => { const dx = x - 5, dy = y - 9; return [f(5 + dx * Math.cos(op) - dy * Math.sin(op)), g(9 + dx * Math.sin(op) + dy * Math.cos(op))]; }, a = T(7, 11), e = T(8 + 16 * L, 13.6);
   const ear = (dx, dy, z, c) => p.push(ell(f(-7 + dx), g(-12.4 + dy), 5 * s, 5.2 * s, { c, z }), ell(f(-6.4 + dx), g(-11.4 + dy), 2.7 * s, 2.9 * s, { c: o.panda ? '#1f1b1b' : mixc(c, '#2a1c16', .5), z: z + 3.4, flat: .4 }));
   ear(11, -.6, 3, dk(ec, .3));

@@ -54,8 +54,8 @@ window.Stories = {
   ],
   FIRST: ['Ember', 'Comet', 'Maple', 'Pebble', 'Frost', 'Clover', 'Echo', 'Sunny', 'Juniper'], LAST: ['song', 'dash', 'glow', 'cloud', 'leap', 'brave', 'storm', 'light'],
   /* names grow: little one, apprentice, warrior (you pick the ending), leader */
-  GROW: { cats: ['kit', 'paw'], safari: ['calf', 'hoof'], dogs: ['pup', 'paw'], bears: ['cub', 'paw'], ocean: ['drop', 'wave'], birds: ['chick', 'wing'], pond: ['drop', 'splash'] },
-  BOSS: { cats: 'Copperstar', safari: 'Granitestar', dogs: 'Acornstar', bears: 'Opalstar', ocean: 'Coralstar', birds: 'Galestar', pond: 'Pearlstar' },
+  GROW: { cats: ['kit', 'paw'], safari: ['calf', 'hoof'], dogs: ['pup', 'paw'], bears: ['cub', 'paw'], ocean: ['drop', 'wave'], birds: ['chick', 'wing'], pond: ['drop', 'splash'], zoo: ['bud', 'paw'] },
+  BOSS: { cats: 'Copperstar', safari: 'Granitestar', dogs: 'Acornstar', bears: 'Opalstar', ocean: 'Coralstar', birds: 'Galestar', pond: 'Pearlstar', zoo: 'Bamboostar' },
   LEADERS: { Thorn: 'Quartzstar', Dusk: 'Velvetstar', Flint: 'Cobaltstar', Marsh: 'Puddlestar', Cedar: 'Timberstar', Nettle: 'Gingerstar', Gravel: 'Boulderstar', Smoke: 'Lanternstar', Juniper: 'Saffronstar' },
 
   /* the problems. say = the riddle, mean = what it means */
@@ -75,6 +75,23 @@ window.Stories = {
     rock: { say: ['The water has stopped singing. What one cannot move, many can.', 'Something heavy sleeps where the water should run. It takes many shoulders to wake it.'], mean: 'A giant rock blocks the water. The clans must push it together.', together: true,
       win: 'The water is back!', end: 'The rock rolls away, and the {water} rushes in. Every clan rushes over to play in it.' }
   },
+  /* ---- the bad guys, and the Dark Forest. {n} = the bad guy's name, {an} = what kind of animal ---- */
+  BADNAMES: ['Grimgrudge', 'Coldscar', 'Murkshade', 'Hollowheart', 'Bitterbite', 'Nightspite', 'Ashgrin', 'Rottenroot', 'Cruelwind'],
+  /* who they can be, in places 2, 4 and 6 */
+  BADPOOL: { land: [['raven', 'redfox', 'serval', 'snappingturtle', 'lemur'], ['leopard', 'wolf', 'alligator', 'mountainlion', 'harpyeagle'], ['komodo', 'jaguar', 'hippo', 'blackbear', 'lion']], sea: [['octopus', 'seaotter', 'dolphin'], ['hammerhead', 'seaturtle', 'octopus'], ['whiteshark', 'orca', 'hammerhead']] },
+  BAD: [
+    { x: '{n} took all the food from the den where the little ones sleep. They cried the whole night.', say: '"They are small. They cannot stop me. And neither can you."', ask: 'Give the food back!', shade: '"You! You beat me once. But shadows do not get tired."' },
+    { x: '{n} told mean lies to two clans, so that they would battle each other. {n} only wanted to watch and laugh.', say: '"Friends are for weak animals. I like it better when everybody is angry."', ask: 'No more lies!', shade: '"Your new friends will leave you. Everybody leaves, in the end."' },
+    { x: '{n} says that all the land belongs to {n}, and hurts everybody who says no. Even the other clans are afraid.', say: '"Kneel down, and call me your leader. Or you will be sorry."', ask: 'Never!', shade: '"I lead this forest now. Every night it grows, and soon it will eat your mountain."' } ],
+  FALL: ['"You can still stop," you say. "Just go home." But {n} jumps at you one last time, misses, and falls.', '"It is over," you say. "Say sorry, and we will let you go." {n} only laughs, slips on the edge, and falls.', '"Please stop," you say. "Nobody has to get hurt." But {n} will not stop, not even now. One more wild jump, and {n} falls.'],
+  DARKJOIN: [
+    ['"We have battled you many times. But tonight, I stand on your side."', '"My clan is scared. I am scared too. But we came anyway."'],
+    ['"Those three hurt my clan too. It has to end tonight."', '"One clan alone will lose. So nobody goes alone."'] ],
+  DARKSAY: [
+    [['"You are so brave to come."', '"Brave?" says {a}. "My legs are shaking!" Everybody laughs, and the forest gets a tiny bit lighter.'], ['"Tonight there are no borders."', '"No borders," says {a}. "I like how that sounds."']],
+    [['"Then let\'s end it. Together."', '{a} nods. "Together. All of us, until the sun comes up."'], ['"Stay close to each other. The forest likes it when we are alone."', '"Then it will have a very bad night," says {a}.']] ],
+  /* what your clanmates say when you walk past them at camp */
+  KINSAY: ['"I caught my first {food} today! Well, almost."', '"Can I come with you next time? Please?"', '"I heard the big ones talk about the Dark Forest. Is it real?"', '"The little ones hid my dinner again."', '"You smell like adventure."', '"I fixed the roof. It only leaks a little now."', '"I will guard the camp. You can count on me!"', '"I had a dream about the stars. They knew your name."', '"Shh, the little ones just fell asleep. Oh. Never mind."', '"When I grow up, I want to be like you."', '"Did you see the moon last night? It looked like a claw."', '"Who ate the last one? It was not me. I promise."'],
   /* ---- the secret journey ---- */
   SIGNS: ['🌙', '⭐', '🐾', '🍃', '💧', '🔥'],
   SIGN: { '🌙': 'the moon', '⭐': 'the star', '🐾': 'the paw', '🍃': 'the leaf', '💧': 'the drop', '🔥': 'the flame' },

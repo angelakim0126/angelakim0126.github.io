@@ -1,5 +1,5 @@
 <!doctype html><body style="margin:0;background:#cfc49a;font:13px sans-serif"><div id=g style="display:flex;flex-wrap:wrap"></div>
-<script src="paint.js"></script><script src="beasts-a.js"></script><script src="beasts-b.js"></script><script>
+<script src="paint.js"></script><script src="beasts-a.js"></script><script src="beasts-b.js"></script><script src="beasts-c.js"></script><script>
 const q=new URLSearchParams(location.search),ids=(q.get('ids')||Object.keys(Beasts).join()).split(','),S=+(q.get('s')||1.7),poses={i:{ph:null,open:0},w:{ph:1.1,open:0},v:{ph:4.2,open:0},o:{ph:null,open:1},h:{ph:null,open:0,hurt:1}};
 const STYLE={};
 for(const id of ids)for(const k of (q.get('p')||'i').split('')){const d=document.createElement('div');d.style.margin='2px 6px';const r=Paint.render(Beasts[id](poses[k]),Object.assign({S:S*2},STYLE));r.cv.style.width=r.cv.width/2+'px';d.append(r.cv,document.createElement('br'),id+' '+k);g.append(d)}

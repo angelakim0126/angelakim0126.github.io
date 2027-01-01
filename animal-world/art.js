@@ -4,8 +4,18 @@
 (function () {
   'use strict';
   const PENCIL = '#4a3c33', TAU = Math.PI * 2, SP = window.SPRITES, V = '?v=n1', store = {}, swims = ['whiteshark', 'hammerhead', 'orca', 'dolphin', 'octopus', 'seaturtle'];
-  const HEAD = { lynx: [51, -99], wolf: [61, -99], redfox: [49, -80], fennec: [43, -68], arcticfox: [47, -73], husky: [57, -95], housecat: [43, -77], hornedowl: [14, -99] }, SIZE = { housecat: .98, fennec: .95 };
+  const HEAD = { lynx: [51, -99], wolf: [61, -99], redfox: [49, -80], fennec: [43, -68], arcticfox: [47, -73], husky: [57, -95], housecat: [43, -77], hornedowl: [14, -99] }, SIZE = { housecat: .98, fennec: .95, pygmyhippo: .9, kookaburra: .86, meerkat: .94 };
   const kOf = id => SIZE[id] || SP.a[id].k;
+  /* the same animal in another coat (1 to 5), or 'dark' for the shadows of the Dark Forest. The picture is painted over once and kept */
+  const COATS = { 1: ['multiply', '#f4cf9c'], 2: ['multiply', '#bccadf'], 3: ['multiply', '#98827a'], 4: ['screen', '#4c4438'], 5: ['multiply', '#eaa983'], dark: ['multiply', '#57487e'] }, dyed = {};
+  function dye(name, coat) {
+    const p = pic(name); if (!coat || !COATS[coat] || !p.ok) return p.img; const key = name + coat; if (dyed[key]) return dyed[key];
+    const old = Object.keys(dyed); if (old.length > 26) delete dyed[old[0]];
+    const g = dyed[key] = document.createElement('canvas'), q = g.getContext('2d'); g.width = p.img.naturalWidth; g.height = p.img.naturalHeight; q.drawImage(p.img, 0, 0); q.globalCompositeOperation = COATS[coat][0]; q.fillStyle = COATS[coat][1]; q.fillRect(0, 0, g.width, g.height);
+    if (coat === 'dark') { q.globalCompositeOperation = 'screen'; q.fillStyle = '#0d061c'; q.fillRect(0, 0, g.width, g.height); q.globalCompositeOperation = 'multiply'; q.fillStyle = '#a89ac4'; q.fillRect(0, 0, g.width, g.height); } q.globalCompositeOperation = 'destination-in'; q.drawImage(p.img, 0, 0); return g;
+  }
+  /* dark smoke around a shadow */
+  function smoke(c, t, k) { c.save(); c.scale(k, k); for (let i = 0; i < 9; i++) { const q = (t * .22 + i * .137) % 1, x = Math.sin(i * 2.4 + t * .5) * 58, y = 4 - q * 92, R = 20 + q * 22, a = Math.sin(q * 3.14) * .42, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, `rgba(34,18,62,${a})`); g.addColorStop(1, 'rgba(34,18,62,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2); } c.restore(); }
 
   function pic(name) {
     let p = store[name]; if (p) return p;
@@ -28,10 +38,10 @@
   function animal(c, an, o) {
     o = o || {}; const id = an.id, m = SP.a[id], t = o.t || 0, k = kOf(id), swim = swims.includes(id), big = pic(id);
     const moving = !o.hurt && !(o.mouth > .3) && (o.walk > .25 || (swim && t > 1.01)), run = moving ? pic(id + '-walk') : null; if (!big.ok && !(run && run.ok)) return;
-    c.save(); c.scale(k, k); c.imageSmoothingQuality = 'high';
+    c.save(); c.scale(k, k); c.imageSmoothingQuality = 'high'; if (o.coat === 'dark') { c.shadowColor = 'rgba(164,110,240,.8)'; c.shadowBlur = 9; }
     if (swim) c.translate(0, Math.sin(t * 1.7) * 2.4);
-    if (run && run.ok) frame(c, m.w, run.img, Math.floor(t * (o.walk > .25 ? 10.5 : 5)) % 6);
-    else if (big.ok) { const breathe = 1 + Math.sin(t * 2.1 + id.length) * .009, blink = o.blink || ((t + id.length * .37) % 4.1) < .13; c.scale(1, breathe); frame(c, m.s, big.img, o.hurt ? 2 : o.mouth > .3 ? 1 : blink ? 3 : 0); }
+    if (run && run.ok) frame(c, m.w, dye(id + '-walk', o.coat), Math.floor(t * (o.walk > .25 ? 10.5 : 5)) % 6);
+    else if (big.ok) { const breathe = 1 + Math.sin(t * 2.1 + id.length) * .009, blink = o.blink || ((t + id.length * .37) % 4.1) < .13; c.scale(1, breathe); frame(c, m.s, dye(id, o.coat), o.hurt ? 2 : o.mouth > .3 ? 1 : blink ? 3 : 0); }
     if (o.crown) { const h = HEAD[id] || m.hd, up = o.mouth > .3 ? -3 : o.hurt ? 7 : 0; crown(c, h[0], h[1] + 1 + up, 1 / k); }
     c.restore();
   }
@@ -102,5 +112,5 @@
   /* old map paper */
   function parchment(c, W, H) { const g = c.createRadialGradient(W / 2, H / 2, H * .2, W / 2, H / 2, W * .72); g.addColorStop(0, '#efe2c2'); g.addColorStop(.7, '#e2cfa3'); g.addColorStop(1, '#bf9f6c'); c.fillStyle = g; c.fillRect(0, 0, W, H); let s = 5; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 60; i++) { const R = 10 + r() * W * .09, x = r() * W, y = r() * H, q = c.createRadialGradient(x, y, 0, x, y, R); q.addColorStop(0, `rgba(132,96,50,${.03 + r() * .06})`); q.addColorStop(1, 'rgba(132,96,50,0)'); c.fillStyle = q; c.fillRect(x - R, y - R, R * 2, R * 2); } c.strokeStyle = 'rgba(122,88,46,.12)'; c.lineWidth = .7; c.beginPath(); for (let i = 0; i < 240; i++) { const x = r() * W, y = r() * H; c.moveTo(x, y); c.lineTo(x + 4 + r() * 12, y + (r() - .5) * 3); } c.stroke(); }
 
-  window.Art = { animal, spirit, deco, portrait, load, crown, shade, ground, pool, view, parchment, terrain, natural: (h, t) => str(natural(h, t)), PENCIL };
+  window.Art = { animal, smoke, spirit, deco, portrait, load, crown, shade, ground, pool, view, parchment, terrain, natural: (h, t) => str(natural(h, t)), PENCIL };
 })();

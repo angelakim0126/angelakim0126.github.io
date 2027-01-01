@@ -148,5 +148,85 @@ window.Quiz = {
   otter: [
     ['An otter dives under the water. What does it close?', 'Its ears and nose', 'Its front paws', 'Its whole tail', 'Closing them keeps the water out.'],
     ['A song is 4 minutes long. An otter holds its breath for 8 minutes. How many times could the song play?', '2 times', '4 times', '12 times', '4 + 4 = 8, so the song could play 2 times.'],
-    ['An otter swam all day. Is its skin wet?', 'No, its thick fur keeps it dry', 'Yes, it is soaking wet', 'Otters have no skin', 'Its fur is so thick that the water does not get through.']]
+    ['An otter swam all day. Is its skin wet?', 'No, its thick fur keeps it dry', 'Yes, it is soaking wet', 'Otters have no skin', 'Its fur is so thick that the water does not get through.']],
+  jaguar: [
+    ['A jaguar finds a turtle inside its hard shell. What can the jaguar do?', 'Crack the shell with its bite', 'Knock until the turtle comes out', 'Wait until the shell melts', 'Its bite is strong enough to crack a turtle shell.'],
+    ['How can you tell a jaguar\'s spots from plain dots?', 'They look like roses, and many have dots inside', 'They are all perfect squares', 'They change color every day', 'The spots are called rosettes, because they look like roses.'],
+    ['A river is in the way. What will a jaguar most likely do?', 'Swim across', 'Turn around and hide', 'Build a bridge', 'Jaguars love water, and they are good swimmers.']],
+  leopard: [
+    ['Winter is coming. What happens to an Amur leopard\'s fur?', 'It grows much longer', 'It all falls out', 'It turns bright blue', 'Longer fur keeps it warm in the cold forest.'],
+    ['Why does a leopard hide its food?', 'So that others cannot steal it', 'Because it forgot it was hungry', 'To make it taste like leaves', 'Stealing happens in real life too, not only in our game!'],
+    ['Scientists have photos of two leopards. How can they tell them apart?', 'By their spots', 'By their names', 'By how loud they purr', 'Every leopard has its own pattern of spots.']],
+  mountainlion: [
+    ['One friend saw a puma. Another friend saw a cougar. What is true?', 'They saw the same kind of cat', 'One of them saw a dog', 'A puma is a baby cougar', 'Mountain lion, cougar, puma and panther are names for the same cat.'],
+    ['A basketball hoop is 10 feet high. Could a mountain lion jump over it?', 'Yes, it can jump about 15 feet up', 'No, it can only jump 2 feet', 'Only if it stands on a chair', '15 feet is more than 10 feet, so it could!'],
+    ['Which sound can a mountain lion NOT make?', 'A lion\'s roar', 'A purr', 'A hiss', 'It purrs, but it cannot roar.']],
+  serval: [
+    ['A mouse is hiding under the ground. How does a serval find it?', 'It listens with its giant ears', 'It digs up the whole field', 'It asks another mouse', 'Its ears can hear a mouse moving under the ground.'],
+    ['A serval pounces 10 times. About how many mice does it catch?', 'About 5', 'All 10', 'None', 'About half of its pounces work, and half of 10 is 5.'],
+    ['What is special about a serval\'s legs?', 'They are the longest of any cat, for its size', 'They have no claws', 'They are all different colors', 'Long legs help it see and jump over tall grass.']],
+  sunbear: [
+    ['The honey is deep inside a beehive. What does a sun bear use to get it?', 'Its very long tongue', 'A wooden spoon', 'Its tail', 'Its tongue can be almost 10 inches long.'],
+    ['How did the sun bear get its name?', 'The patch on its chest looks like a rising sun', 'It sleeps on the beach', 'It is as hot as the sun', 'The patch is golden, like the morning sun.'],
+    ['All the kinds of bears stand in a line from biggest to smallest. Where is the sun bear?', 'At the small end', 'At the big end', 'Right in the middle', 'It is the smallest bear in the world.']],
+  camel: [
+    ['What is inside a camel\'s hump?', 'Fat, which is saved-up food', 'Water, like a big bottle', 'Nothing but air', 'Many people think it is water, but it is fat.'],
+    ['A sandstorm is coming! What can a camel do that you cannot?', 'Close its nose', 'Turn into sand', 'Fold up its legs and roll', 'It closes its nose, and long eyelashes keep the sand out of its eyes.'],
+    ['You count 6 humps, and every camel here has 2. How many camels are there?', '3', '6', '12', '3 camels with 2 humps each make 6 humps.']],
+  pygmyhippo: [
+    ['A giant scale has one big hippo on one side. About how many pygmy hippos make it even?', 'About 10', 'About 2', 'About 100', 'One big hippo weighs as much as about 10 pygmy hippos.'],
+    ['Why does a pygmy hippo look so shiny?', 'Its skin makes a slippery goo', 'It brushes its skin with oil', 'It is covered in tiny mirrors', 'The goo protects its skin, a little like lotion.'],
+    ['You want to see a pygmy hippo in the wild. What is the best time?', 'At night', 'At noon', 'Only in winter', 'It is shy, and it comes out mostly at night.']],
+  harpyeagle: [
+    ['Why is it good for a harpy eagle to have short, wide wings?', 'It can fly between the trees', 'It can swim faster', 'It can hide under them from the sun', 'Long wings would bump into the branches.'],
+    ['Cup your hands behind your ears. What does a harpy eagle use to do the same thing?', 'The feathers around its face', 'Its big talons', 'Two leaves', 'The feathers lift up and help it hear better.'],
+    ['How long can its back talons be?', 'As long as a grizzly bear\'s claws', 'As short as a cat\'s claws', 'As long as your arm', 'That makes it one of the strongest hunters in the forest.']],
+  condor: [
+    ['Why is it useful that a condor has no feathers on its head?', 'Its head is easy to keep clean', 'It can wear a hat', 'It can hide in the snow', 'Eating can get very messy!'],
+    ['Once there were only 22 condors left. What happened next?', 'People helped, and now there are hundreds', 'They all turned into eagles', 'They all flew to the moon', 'The San Diego Zoo and others raised baby condors and set them free.'],
+    ['How does a condor help nature?', 'It cleans up animals that have already died', 'It waters the plants', 'It chases away the rain', 'It is like a clean-up crew with wings.']],
+  kookaburra: [
+    ['A kookaburra is laughing. What does it really mean?', '"This is our land!"', '"That was a funny joke!"', '"I am so sleepy!"', 'The laugh tells other birds to stay away. That is marking territory!'],
+    ['When is the best time to hear kookaburras laugh?', 'Early morning and evening', 'Only at lunch time', 'Only when it snows', 'They call when the day starts and when it ends.'],
+    ['New babies hatch. Who helps the parents?', 'Older brothers and sisters', 'A friendly snake', 'Nobody at all', 'The older ones stay home and help the family.']],
+  penguin: [
+    ['You are on a beach in Africa and hear a donkey, but there is no donkey. What could it be?', 'An African penguin', 'A very loud fish', 'A seashell', 'It calls "Hee-haw!" just like a donkey.'],
+    ['What do the pink spots over its eyes do?', 'Help it cool down', 'Help it see in the dark', 'Help it smell fish', 'They let heat out of its body on hot days.'],
+    ['Your friend says, "All penguins live in the snow." What can you tell them?', 'African penguins live on warm beaches', 'That is right, all of them do', 'Penguins only live in the desert', 'Some penguins like it warm!']],
+  alligator: [
+    ['It is a cold winter day. Where is the Chinese alligator?', 'Asleep in its tunnel', 'Ice skating on the pond', 'Up in a tree', 'It digs long tunnels and sleeps in them all winter.'],
+    ['What are its strong back teeth good for?', 'Crushing snail shells', 'Brushing its tail', 'Cutting down trees', 'Snails are one of its favorite foods.'],
+    ['A Chinese alligator and an American alligator meet. Who is smaller?', 'The Chinese alligator', 'The American alligator', 'They are the same size', 'It is about 5 feet long, much smaller than its American cousin.']],
+  redpanda: [
+    ['It is a cold night on the mountain. What does a red panda do with its tail?', 'Uses it like a blanket', 'Hangs from it', 'Lights it up', 'It wraps its fluffy tail around itself.'],
+    ['Is a red panda a little bear?', 'No, it has a family of its own', 'Yes, it is a baby giant panda', 'Yes, it is the smallest bear', 'It shares a name with the giant panda, but they are not close family.'],
+    ['How does it hold on to bamboo so well?', 'A wrist bone works like an extra thumb', 'It has sticky fur', 'It ties a knot with its tail', 'That bone helps it grab, almost like your thumb.']],
+  koala: [
+    ['Your friend calls it a koala bear. What is wrong with that?', 'A koala is not a bear', 'It should be called a koala cat', 'Koalas do not have names', 'It carries its baby in a pouch, and bears do not do that.'],
+    ['Why does a koala sleep so much?', 'Its food gives it very little energy', 'It stays up all night watching TV', 'It is afraid of the sun', 'Leaves do not have much energy, so it saves every bit.'],
+    ['What does a koala have that is a lot like yours?', 'Fingerprints', 'Shoes', 'A long tail', 'Its fingerprints look a lot like ours.']],
+  gorilla: [
+    ['You see a gorilla with a silver back. Who is it, most likely?', 'The leader of the group', 'The newest baby', 'A gorilla that fell in paint', 'A grown-up male leader is called a silverback.'],
+    ['Boom, boom, boom! Why does a gorilla beat its chest?', 'To tell others how big it is', 'To scare away the rain', 'To cool down', 'The sound travels far through the forest.'],
+    ['How many nests does a gorilla build in one week?', 'About 7', 'Only 1', 'None, it sleeps standing up', 'It builds a new nest every evening, and a week has 7 evenings.']],
+  capybara: [
+    ['A jaguar is near! Where can a capybara hide?', 'Under the water', 'At the top of a tree', 'Inside a seashell', 'It can stay under water for up to 5 minutes.'],
+    ['Which pet is a small cousin of the capybara?', 'A guinea pig', 'A goldfish', 'A cat', 'Both are rodents, like mice and squirrels.'],
+    ['How do its feet help it swim?', 'Its toes are a little webbed', 'They are shaped like boats', 'They spin around', 'Webbed toes push more water, like a duck\'s feet.']],
+  lemur: [
+    ['Two angry lemurs wave their tails at each other. What is going on?', 'A stink fight', 'A dance party', 'They are drying their tails', 'They rub smell on their tails and wave them.'],
+    ['Who is the leader of a lemur group?', 'A female', 'Always the smallest baby', 'A friendly bird', 'In lemur groups, the females lead.'],
+    ['It is morning, and the lemurs sit with open arms. Why?', 'To get warm in the sun', 'To ask for a hug', 'To catch falling fruit', 'They love to start the day by warming up.']],
+  meerkat: [
+    ['The mob is eating, but one meerkat is standing up. What is it doing?', 'Watching for danger', 'Showing off', 'Waiting for the bus', 'It is on guard, and it calls out when it sees danger.'],
+    ['The desert sun is very bright. What helps a meerkat see?', 'Dark fur around its eyes', 'A hat made of leaves', 'Closing both eyes', 'The dark fur works like sunglasses.'],
+    ['How does a pup learn to eat a scorpion?', 'The grown-ups teach it', 'It reads about it', 'It never learns', 'Meerkats are some of the best teachers in the animal world.']],
+  komodo: [
+    ['A Komodo dragon flicks out its tongue. What is it doing?', 'Smelling the air', 'Making a silly face', 'Cooling its teeth', 'It tastes the air to find out what is near.'],
+    ['Why do baby Komodo dragons live in trees?', 'To hide from hungry grown-ups', 'To learn how to fly', 'To pick apples', 'The grown-ups are too heavy to climb after them.'],
+    ['Does a Komodo dragon breathe fire?', 'No, but its bite has venom', 'Yes, when it is angry', 'Only on its birthday', 'It is a real lizard, not a storybook dragon.']],
+  tortoise: [
+    ['A tortoise was born when your great-great-grandma was little. Could it still be alive?', 'Yes, it can live more than 100 years', 'No, it lives only 5 years', 'Only if it never moved', 'Some tortoises get very, very old.'],
+    ['There is no rain for a long time. Why is the tortoise okay?', 'It can go up to a year without food or water', 'It drinks from a hose', 'It flies to a lake', 'It saves food and water inside its body.'],
+    ['What is good about a shell shaped like a saddle?', 'The tortoise can stretch its neck up high', 'People can ride it to school', 'It makes the tortoise run fast', 'It can reach the high plants.']]
 };
