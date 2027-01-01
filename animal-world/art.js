@@ -65,7 +65,7 @@
 
   /* ===================================================================== land, water and sky */
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), str = (q, a) => `rgba(${q.map(v => Math.max(0, Math.min(255, Math.round(v)))).join()},${a == null ? 1 : a})`, mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-  function terrain(p, water) { const n = p.name; return water ? 'sea' : /Snowy|Snowf|Ice/.test(n) ? 'snow' : /Cave/.test(n) ? 'cave' : /Desert|Canyon|Dusty|Waterhole|Creek|Savanna/.test(n) ? 'sand' : /Rocky|Cliffs|Tundra|Snowcap/.test(n) ? 'rock' : /River|Pond|Marsh|Swamp|Canals/.test(n) ? 'marsh' : 'grass'; }
+  function terrain(p, water) { const n = p.name; return water ? 'sea' : p.type ? p.type : /Snowy|Snowf|Ice/.test(n) ? 'snow' : /Cave/.test(n) ? 'cave' : /Desert|Canyon|Dusty|Waterhole|Creek|Savanna/.test(n) ? 'sand' : /Rocky|Cliffs|Tundra|Snowcap/.test(n) ? 'rock' : /River|Pond|Marsh|Swamp|Canals/.test(n) ? 'marsh' : 'grass'; }
   /* the bright crayon colour of a place, as it would look outdoors */
   function natural(hex, type) { const c = rgb(hex), g = c[0] * .3 + c[1] * .59 + c[2] * .11; let q = mix(c, [g, g, g], type === 'snow' ? .3 : .26); if (type === 'grass') q = mix(q, [118, 132, 74], .42); if (type === 'marsh') q = mix(q, [106, 124, 78], .56); if (type === 'cave') q = mix(q, [74, 70, 92], .6); if (type === 'sand') q = mix(q, [186, 154, 106], .3); if (type === 'rock') q = mix(q, [142, 138, 112], .4); return q.map(v => v * ({ snow: .98, sand: .95, sea: .86, cave: .9 }[type] || .92)); }
   function ground(c, W, H, p, type, o) {

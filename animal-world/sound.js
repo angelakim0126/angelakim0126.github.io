@@ -178,7 +178,7 @@
   const Snd = {
     unlock, engine,
     set(m, s) { on.music = m; on.sfx = s; level(); },
-    music(kind, sec, lv) { const same = now && kind === now.kind && sec === now.sec && lv === now.lv; if (same) return; now = kind ? { kind, sec, lv: lv || 0 } : null; barN = 0; if (ctx) nextBar = Math.min(nextBar, ctx.currentTime + .25); },
+    music(kind, sec, lv) { const same = now && kind === now.kind && sec === now.sec && (lv || 0) % 6 === now.lv; if (same) return; now = kind ? { kind, sec, lv: (lv || 0) % 6 } : null; barN = 0; if (ctx) nextBar = Math.min(nextBar, ctx.currentTime + .25); },
     hush(v) { hushed = v; level(); if (!v && ctx) { barN = 0; nextBar = ctx.currentTime + .4; } },
     play(n) { if (E && on.sfx && ctx.state === 'running') E.FX[n](ctx.currentTime + .005); },
     call(id, v) { if (E && on.sfx && ctx.state === 'running' && E.CALLS[id]) E.voice(id, ctx.currentTime + .01, v); }

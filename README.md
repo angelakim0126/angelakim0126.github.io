@@ -70,6 +70,11 @@ place, and each animal has its own moves and its own things to steal.
   naming a new warrior, or a promise. All the words are in `stories.js`.
 - After all 6 places, "Start a new adventure" plays the mountain again with the same animal and clan,
   but new neighbors and problems. Finished places can be played again any time.
+- The secret journey (Iris's idea): after 3 places, four leaders meet in secret and each whispers one sign
+  of a key and a clue about its place. One friend from every clan comes along through three faraway lands
+  (`TREK`), with a few adventures in each (`EVENTS`). At the gate she puts the four signs in order
+  (`makeKey()` always makes clues with exactly one answer), names the new land, and gets three more places
+  (`FAR`). All of these are in `game.js`; the words are in `stories.js`. She can rest between lands.
 - `sound.js`: all music, animal voices and sound effects, made in the browser. No audio files.
 - Art, in the "real nature" style Iris picked: `art/` holds small painted pictures of every animal pose
   and plant, and `sprites.js` lists them. They are made by the scripts in `tools/`, so don't edit

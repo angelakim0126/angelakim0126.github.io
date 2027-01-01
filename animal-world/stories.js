@@ -75,6 +75,33 @@ window.Stories = {
     rock: { say: ['The water has stopped singing. What one cannot move, many can.', 'Something heavy sleeps where the water should run. It takes many shoulders to wake it.'], mean: 'A giant rock blocks the water. The clans must push it together.', together: true,
       win: 'The water is back!', end: 'The rock rolls away, and the {water} rushes in. Every clan rushes over to play in it.' }
   },
+  /* ---- the secret journey ---- */
+  SIGNS: ['🌙', '⭐', '🐾', '🍃', '💧', '🔥'],
+  SIGN: { '🌙': 'the moon', '⭐': 'the star', '🐾': 'the paw', '🍃': 'the leaf', '💧': 'the drop', '🔥': 'the flame' },
+  LANDS: ['Faraway', 'Starhaven', 'Newhome', 'Goldenland', 'Skyland', 'Moonvalley'],
+  /* paths that split. o = the three paths, the right one first. land / sea = only there */
+  FORKS: [
+    { x: 'Three paths! Somebody scratched words into a stone: "Walk with the morning sun on your back."', o: ['West', 'East', 'Back home'], y: 'The sun comes up in the east. If it warms your back, you are going west!' },
+    { x: 'Three paths! An old sign says: "Not the left one. Not the one with flowers."', o: ['The right one, dark and quiet', 'The middle one, full of flowers', 'The left one, flat and easy'], y: 'Only one path was left. Well done!' },
+    { land: true, x: 'Three paths, and footprints on every one. The old saying goes: "Follow the ones who are never alone."', o: ['Many small footprints side by side', 'One line of huge footprints', 'Two footprints, then nothing'], y: 'Many feet side by side means friends are walking together.' },
+    { x: 'It is night, and you lost the way. A friend says: "Follow the star that stays in one place all night."', o: ['The North Star', 'A shooting star', 'The brightest light, which is moving'], y: 'The North Star always shows the way north. Travelers have used it for a very long time.' },
+    { sea: true, x: 'Three ways to swim! An old shell says: "Go where the water gets warmer and lighter."', o: ['Up, toward the sunlight', 'Down, into the dark', 'Into the cold cave'], y: 'The sun warms the water on top first. Up was right!' },
+    { land: true, x: 'Three paths, and everyone is thirsty. Which path goes to water?', o: ['The one where the grass is green and birds are singing', 'The one with cracked, dusty ground', 'The one over the bare rocks'], y: 'Green plants and birds need water, so it has to be close. You find a little stream!' }
+  ],
+  /* quiet talks when everyone rests. {p} = the friend's name */
+  CAMPFIRE: [
+    { s: '"I miss my clan," whispers {p}. "Do you think they are looking at the same moon?"', r: [['"Yes. It is the same moon everywhere."', '{p} looks up for a long time and smiles. "Then they are not so far away."'], ['"Tell me about them."', '{p} tells you about every single one, until everybody is asleep.']] },
+    { s: '"What if the gate is not real?" asks {p}.', r: [['"Then we still had the best adventure."', '"That is true," says {p}. "And we have each other."'], ['"Four leaders told us. I believe them."', '{p} nods. "Me too. I just wanted to hear it from you."']] },
+    { s: '"Our clans battle all the time," says {p}. "But here, you are my friend."', r: [['"We can stay friends at home, too."', '"Even when we battle?" asks {p}. "Even then," you say.'], ['"I am glad that you came."', '{p} moves a little closer, and it feels warmer right away.']] },
+    { s: '"I am scared of the dark," says {p}. "Please don\'t tell anyone."', r: [['"I will stay awake until you fall asleep."', '{p} is asleep before you can count to ten.'], ['"Me too, sometimes."', '"Really? You?" {p} laughs. Now nobody is scared anymore.']] },
+    { s: '"When I am old," says {p}, "I will tell little ones about this night."', r: [['"What will you tell them?"', '"That the bravest one of all snored very loudly," says {p}.'], ['"I will tell the same story, and we will check if they match!"', 'You both laugh so hard that you wake up everyone else.']] }
+  ],
+  ELDER: [
+    { q: 'I follow you all day, and I never make a sound. At night I am gone. What am I?', o: ['Your shadow', 'Your tail', 'The wind'] },
+    { q: 'The more you take away from me, the bigger I get. What am I?', o: ['A hole', 'A mountain', 'A hungry bear'] },
+    { q: 'If you share me, I am not a secret anymore. If you keep me, nobody knows me. What am I?', o: ['A secret', 'A berry', 'A river'] },
+    { q: 'I have a mouth, but I never eat. I run all day, but I have no legs. What am I?', o: ['A river', 'A fox', 'A cave'] }
+  ],
   SILLY: ['We should move our camp far away.', 'We should sleep all day tomorrow.', 'We should give all our land away.', 'We should paint our tails blue.'],
   JOIN: ['"We felt the ground shake too. We are with you!"', '"Our clans have battled many times. But not tonight. Lead the way!"', '"You came to ask us? That was brave. We will help."', '"This land is home for all of us. Let\'s go together!"'],
   BLAME: ['"They took the {food} from our camp! We are going to battle them!"', '"They broke our den! We found it all in pieces!"'],

@@ -250,3 +250,12 @@ h2 { font-size: 2rem; }
 #map-who em { display: block; font: 400 1.7rem/1.15 var(--hand, inherit); font-style: normal; } #map-hero[hidden] { display: none; }
 .grow { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; } .grow span { color: var(--soft); font-size: .95rem; line-height: 1.25; } .grow b { display: block; color: var(--pencil); font-size: 1.15rem; }
 .parts { display: flex; gap: 8px; justify-content: center; margin-bottom: 6px; } .parts i { width: 15px; height: 15px; border-radius: 50%; border: 2px solid var(--pencil); background: #fff; } .parts i.on { background: #f3dd8c; }
+
+/* ---- the secret journey ---- */
+.bigsign { font-size: 4rem; line-height: 1.1; margin: 4px 0; } .notes .sign { font-size: 1.6rem; margin-right: 8px; vertical-align: -3px; }
+.trio { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; } .trio figure { margin: 0; width: 150px; } .trio canvas { width: 150px !important; height: 104px !important; margin: 0 !important; } .trio b { display: block; font: 400 1.3rem/1.1 var(--hand); } .trio figcaption { color: var(--soft); font-size: .95rem; line-height: 1.25; }
+.slots, .signs { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 10px 0; }
+.slots button { width: 74px; height: 74px; font-size: 2.5rem; line-height: 1; border: 3px dashed var(--pencil); border-radius: 18px; background: #efe9dc; padding: 0; } .slots button:not(:empty) { border-style: solid; background: #fff6d3; }
+.signs button { width: 62px; height: 62px; font-size: 2rem; line-height: 1; border: 2.4px solid var(--pencil); border-radius: 50%; background: #fff; padding: 0; } .signs button:disabled { opacity: .3; cursor: default; }
+#modal-sheet details { max-width: 560px; margin: 6px auto 0; } #modal-sheet summary { font: 400 1.3rem/1.2 var(--hand); cursor: pointer; padding: 10px; }
+@media (max-width: 480px) { .slots, .signs { gap: 6px; } .slots button { width: 58px; height: 58px; font-size: 2rem; } .signs { flex-wrap: nowrap; } .signs button { width: 44px; height: 44px; font-size: 1.45rem; flex: 0 1 44px; } }
