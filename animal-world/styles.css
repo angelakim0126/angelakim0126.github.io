@@ -245,3 +245,8 @@ h2 { font-size: 2rem; }
 .hush { min-height: 1.5em; color: var(--soft); } .ideas .pick1 { background: var(--yellow); }
 #bar { position: relative; height: 34px; max-width: 520px; margin: 14px auto 4px; border: 2.6px solid var(--pencil); border-radius: 18px; background: linear-gradient(90deg, #f3c9b6, #f7e3a6 28%, #a5d177 42% 58%, #f7e3a6 72%, #f3c9b6); }
 #bar b { position: absolute; top: -5px; width: 40px; height: 40px; margin-left: -20px; border-radius: 50%; border: 2.6px solid var(--pencil); background: radial-gradient(circle at 36% 34%, #fffdf0, #e6dbb4); }
+
+/* ---- names that grow, and the parts of a gathering ---- */
+#map-who em { display: block; font: 400 1.7rem/1.15 var(--hand, inherit); font-style: normal; } #map-hero[hidden] { display: none; }
+.grow { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; } .grow span { color: var(--soft); font-size: .95rem; line-height: 1.25; } .grow b { display: block; color: var(--pencil); font-size: 1.15rem; }
+.parts { display: flex; gap: 8px; justify-content: center; margin-bottom: 6px; } .parts i { width: 15px; height: 15px; border-radius: 50%; border: 2px solid var(--pencil); background: #fff; } .parts i.on { background: #f3dd8c; }

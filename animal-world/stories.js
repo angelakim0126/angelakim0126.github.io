@@ -3,9 +3,38 @@
    {a} and {b} other clans, {food} the food you like, {big} the giant stranger, {water} river or current, {thief} and {gust} change under the sea.
    sea = the ending to use for ocean animals. */
 window.Stories = {
-  /* small talk at gatherings */
-  NEWS: ['A big storm is coming.', 'The little ones in our camp are learning to hunt.', 'We heard owls all night.', 'Somebody has been leaving footprints by the border.', 'Our oldest warrior tells the best stories.', 'There is lots of food this season.', 'A little one got lost, but we found her.',
-    'Our leader sneezed so loudly that the birds flew away.', 'We found a cave that echoes. It says everything twice.', 'Three new babies were born under the last moon.', 'The nights are getting colder.', 'We saw a rainbow with both ends on our land.', 'Our den flooded, so we built a better one.', 'One of us fell asleep on guard. We are not saying who.', 'We smelled a stranger near the hills.', 'Our medicine animal found a new herb. It tastes awful.', 'We watched a star fall behind the trees.', 'We tried to dig a tunnel. We dug it in a circle.'],
+  /* what the leaders tell from the High Rock: n = the news, q = what you can ask, a = the answer */
+  NEWS: [
+    { n: 'The little ones in our camp are learning to hunt.', q: 'Did they catch anything yet?', a: 'One of them caught my tail. Twice.' },
+    { n: 'Somebody has been leaving footprints by our border.', q: 'Were they big or small?', a: 'Very small. Then we found out they were made by our own babies.' },
+    { n: 'We found a cave that echoes. It says everything twice.', q: 'What did you say to it?', a: 'I said "Who is the best leader?" and it said "Leader!" So now we know.' },
+    { n: 'The nights are getting colder, and one of our oldest friends was sick.', q: 'Is your friend better now?', a: 'Yes. Everyone slept close together and kept her warm.' },
+    { n: 'Our den flooded in the big rain.', q: 'How did you fix it?', a: 'Every one of us carried one stone. Now it is the strongest den we ever had.' },
+    { n: 'One of us fell asleep on guard. I am not saying who.', q: 'Was it you?', a: 'Hm. Next question, please.' },
+    { n: 'We smelled a stranger near the edge of our land.', q: 'What did it smell like?', a: 'Like rain and far away places. It was gone by morning.' },
+    { n: 'Our medicine animal found a new herb. It tastes awful.', q: 'Does it work?', a: 'Oh yes. Nobody says they are sick anymore, so they do not have to eat it.' },
+    { n: 'We tried to dig a tunnel to the other side of the hill.', q: 'Did you get there?', a: 'We dug it in a circle. But it is a very nice circle.' },
+    { n: 'Three new babies were born under the last moon.', q: 'What are their names?', a: 'They have names, but they only come when we say "dinner."' },
+    { n: 'A young one from our clan got lost, and another clan brought him home.', q: 'Which clan helped him?', a: 'They did not say. So tonight I thank all of you.' },
+    { n: 'Two of our warriors were angry and did not talk for nine days.', q: 'What happened then?', a: 'A snowflake fell on one nose, and they both laughed. Now they are friends again.' },
+    { n: 'There is less food on our land this month.', q: 'Is your clan hungry?', a: 'A little. But we share what we have, and the smallest ones eat first.' },
+    { n: 'We saw a rainbow with both ends on our land.', q: 'Did you find anything there?', a: 'Two wet warriors and a lot of mud.' },
+    { n: 'We have a new rule. Every warrior teaches one little one.', q: 'Is it going well?', a: 'The little ones learn fast. They already teach us back.' },
+    { n: 'A tree fell on our path, and we had to walk the long way.', q: 'Is the path open now?', a: 'We left the tree there. The little ones love to climb on it.' }
+  ],
+  /* other animals you can talk to when the leaders climb down. Each reply has its own answer */
+  MINGLE: [
+    { who: 'A shy little one', say: '"This is my first gathering. Everyone is so big. Were you scared at yours?"', r: [['"Yes! But it gets easier."', 'The little one smiles and moves closer to you. "Then I can do it too."'], ['"Stay by me. We can sit together."', 'It sits down next to you and does not feel small anymore.']] },
+    { who: 'An old warrior', say: '"I have seen sixty full moons. Do you know what I learned?"', r: [['"To be strong?"', '"Strong is good," he says. "But kind is what they remember."'], ['"I don\'t know. Please tell me."', '"That!" he laughs. "Asking is how you learn. You are ahead of most."']] },
+    { who: 'A warrior you battled', say: '"You! You are fast. My ear still hurts."', r: [['"Sorry about your ear. You are strong too."', 'The warrior looks surprised, then nods. "Good battle. No hard feelings."'], ['"Next time, I will be even faster!"', '"Ha! I will practice too, then," says the warrior, and grins.']] },
+    { who: 'A medicine animal', say: '"I am out of healing plants. My clan has two sick babies."', r: [['"I will tell you where they grow."', '"Thank you. Healing has no borders," she says softly.'], ['"Our medicine animal can show you how we do it."', 'Soon the two of them are talking about leaves and will not stop.']] },
+    { who: 'A funny young one', say: '"I have a joke. What is a border\'s favorite food?"', r: [['"I don\'t know. What?"', '"A line of ants!" The young one falls over laughing. Nobody else does.'], ['"Is it a good joke?"', '"No," says the young one. "I made it up just now. I need more time."']] },
+    { who: 'A sad warrior', say: '"My best friend moved to another clan. I only see her when the moon is full."', r: [['"Then go and sit with her! I will save your place."', 'The warrior runs across the circle, and two friends sit together until the moon goes down.'], ['"She is looking for you too. Look over there!"', 'The warrior turns around. Her friend is already running to her.']] },
+    { who: 'A brave explorer', say: '"I walked to the edge of the map. Do you want to know what is there?"', r: [['"Yes! What did you see?"', '"More land," says the explorer. "There is always more land. That is the best part."'], ['"Were you alone?"', '"At first. But on the way back, I had three new friends."']] },
+    { who: 'A grumpy old one', say: '"In my day, gatherings were quiet. And the moon was bigger."', r: [['"Tell me about your day."', 'He talks for a very long time. At the end he says, "You are a good listener."'], ['"Maybe you were smaller, so the moon looked bigger."', 'He thinks about it. Then he laughs so hard that everyone looks.']] },
+    { who: 'A nervous warrior', say: '"Tomorrow I have to guard the border alone. What if I hear something?"', r: [['"Call for help. That is not weak. It is smart."', '"I never thought of it like that," says the warrior, and stands a little taller.'], ['"Take a deep breath and count to three first."', 'The warrior tries it. "One, two, three. Hey, it works!"']] }
+  ],
+  CLOSING: ['"Walk home safely. The moon is watching over all of us."', '"We came as many clans, and we leave as friends, until morning."', '"Remember what you heard tonight. Tell it to the ones who stayed home."', '"The moon goes down for everyone at the same time. Good night, clans."'],
 
   /* a story by moonlight, with one question at the end */
   TALES: [
@@ -23,7 +52,11 @@ window.Stories = {
     { x: n => `There is one path to the water. Both clans want it, and there are ${n} hours of daylight.`, fair: n => `Take turns: ${n / 2} hours for each clan`, one: 'Only the bigger clan may use the path', none: 'Close the path forever' },
     { x: n => `A row of ${n} berry bushes grows right on their border. Both clans say, "They are ours!"`, fair: n => `Each clan takes care of ${n / 2} bushes`, one: 'Give all the bushes to one clan', none: 'Pull out all the bushes' }
   ],
-  FIRST: ['Comet', 'Maple', 'Pebble', 'Frost', 'Clover', 'Echo', 'Sunny', 'Juniper'], LAST: ['song', 'dash', 'glow', 'whirl', 'leap', 'brave'],
+  FIRST: ['Ember', 'Comet', 'Maple', 'Pebble', 'Frost', 'Clover', 'Echo', 'Sunny', 'Juniper'], LAST: ['song', 'dash', 'glow', 'cloud', 'leap', 'brave', 'storm', 'light'],
+  /* names grow: little one, apprentice, warrior (you pick the ending), leader */
+  GROW: { cats: ['kit', 'paw'], safari: ['calf', 'hoof'], dogs: ['pup', 'paw'], bears: ['cub', 'paw'], ocean: ['drop', 'wave'], birds: ['chick', 'wing'], pond: ['drop', 'splash'] },
+  BOSS: { cats: 'Copperstar', safari: 'Granitestar', dogs: 'Acornstar', bears: 'Opalstar', ocean: 'Coralstar', birds: 'Galestar', pond: 'Pearlstar' },
+  LEADERS: { Thorn: 'Quartzstar', Dusk: 'Velvetstar', Flint: 'Cobaltstar', Marsh: 'Puddlestar', Cedar: 'Timberstar', Nettle: 'Gingerstar', Gravel: 'Boulderstar', Smoke: 'Lanternstar', Juniper: 'Saffronstar' },
 
   /* the problems. say = the riddle, mean = what it means */
   QUESTS: {

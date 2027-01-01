@@ -61,7 +61,12 @@ place, and each animal has its own moves and its own things to steal.
   means. Then your clan has to solve the problem (a lost little one, a sick clan, a storm, a hungry
   neighbor, two angry clans). Some problems need all the clans together: a giant stranger, who can
   come back in a later level, or a giant rock. `startQuest()` and `stepQuest()` in `game.js`.
-- The full moon gathering changes every time: news, a story, a jump contest, a quarrel to settle,
+- Names grow like in a clan story (Iris's idea): she picks the first part, and the ending changes at a
+  ceremony on the High Rock after places 1, 2 (she picks the warrior ending), 5 (deputy) and 6 (-star).
+  Endings for each section are `GROW` in `stories.js`. The High Rock stands at camp and at the Meeting Stones.
+- A gathering has five parts: everyone arrives, each leader speaks from the High Rock, our turn, walking
+  around and talking, and a special event.
+- The special event changes every time: news, a story, a jump contest, a quarrel to settle,
   naming a new warrior, or a promise. All the words are in `stories.js`.
 - After all 6 places, "Start a new adventure" plays the mountain again with the same animal and clan,
   but new neighbors and problems. Finished places can be played again any time.
