@@ -83,7 +83,7 @@
     const line = who => { const n = count(who); return n === 4 ? 'All done for today' : n ? `${n} of 4 done today` : '4 new puzzles today'; };
     const t = TEAM.filter(([g, k]) => S.log[logKey('team', g, k)]).length;
     app.innerHTML = `<div class="cloth"></div>
-      <h1 class="title" aria-label="Family Game Hub">${rows.map((r, y) => `<i style="--r:${y + 1};--n:${on[y]};--b:${col[y]}"></i>` + [...r].map((c, x) => `<span aria-hidden="true" class="${x < on[y] ? 'on' : ''}" style="--r:${y + 1};--k:${x + 1}">${c}</span>`).join('')).join('')}</h1>
+      <h1 class="title" aria-label="Family Game Hub">${rows.map((r, y) => `<i style="--r:${y + 1};--n:${on[y]};--b:${col[y]}"></i>` + [...r].map((c, x) => `<span aria-hidden="true" class="${x < on[y] ? 'on' : ''}" style="--r:${y + 1};--k:${x + 1}${y ? '' : ';--t:var(--on-iris)'}">${c}</span>`).join('')).join('')}</h1>
       <h2 class="ask">Who is playing?</h2>
       ${['iris', 'george'].map(w => `<button class="crayon" data-c="${w}" data-go="${w}"><span class="wrap"><b>${NAME[w]}</b><small>${line(w)}</small></span><span class="tip"></span></button>`).join('')}
       <button class="crayon both" data-go="together"><span class="wrap"><b>Together</b><small>${S.race ? 'A race is waiting' : t === 3 ? 'Race each other' : 'Race, or team up'}</small></span><span class="tip"></span></button>
@@ -144,7 +144,7 @@
   function help(g, need, st, first) {
     const c = (x, k) => `<div class="demo"><div class="cell ${k}">${x}</div>`;
     open(`<h2>How to play ${GAME[g]}</h2>` + (g === 'guess'
-      ? `<p>Find the hidden word in six tries. Type a word, then press Enter.</p>${c('A', 'right')}<p>Blue square: right letter, right spot.</p></div>${c('B', 'near')}<p>Yellow circle: in the word, but in another spot.</p></div>${c('C', 'miss')}<p>Gray: not in the word.</p></div><p>The first hint gives you a clue. The second gives you a letter.</p>`
+      ? `<p>Find the hidden word in six tries. Type a word, then press Enter.</p>${c('A', 'right')}<p>Teal square: right letter, right spot.</p></div>${c('B', 'near')}<p>Light circle: in the word, but in another spot.</p></div>${c('C', 'miss')}<p>Faded: not in the word.</p></div><p>The first hint gives you a clue. The second gives you a letter.</p>`
       : `<p>Every letter on the board belongs to one word. All the words fit the theme at the top.</p><ul><li>Drag across letters that touch, or tap them one by one and press Enter. Diagonal is fine.</li><li>One golden word names the theme. It goes from one side of the board to the other.</li><li>Other words of 4 letters or more fill the dots. ${need} of them earn a hint.</li></ul>`)
       + `<button class="btn big" data-close>Play</button>${g === 'trails' && !st.done && !first ? '<button class="btn line" data-give>Show me the answers</button>' : ''}`);
     const gv = sheet.querySelector('[data-give]'); let sure = false;
@@ -225,5 +225,9 @@
   }
 
   render();
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    const had = navigator.serviceWorker.controller; // show a new version right away, but never in the middle of a puzzle
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && location.hash !== '#play') location.reload(); });
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
 })();

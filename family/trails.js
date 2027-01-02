@@ -25,9 +25,9 @@ window.Trails = (function () {
       const who = !st.done && o.turn(st.found.length);
       turnEl.hidden = !who; if (who) { turnEl.dataset.c = who; turnEl.textContent = (who === 'iris' ? 'Iris' : 'George') + "'s turn"; }
       const cls = {}; let h = '';
-      st.found.forEach(f => { h += line(B.w[f.i][1], tint(f)); B.w[f.i][1].forEach(k => cls[k] = f.i === 0 ? 'au' : 'lit'); });
-      if (st.done && !st.ok) B.w.forEach((w, i) => { if (!st.found.some(f => f.i === i)) { h += line(w[1], 'var(--miss)'); w[1].forEach(k => cls[k] = 'lit'); } });
-      if (path.length) { h += line(path, 'var(--right)'); path.forEach(k => cls[k] = 'lit'); }
+      st.found.forEach(f => { h += line(B.w[f.i][1], tint(f)); B.w[f.i][1].forEach(k => cls[k] = f.i === 0 || tint(f) === 'var(--iris)' ? 'au' : 'lit'); });
+      if (st.done && !st.ok) B.w.forEach((w, i) => { if (!st.found.some(f => f.i === i)) h += line(w[1], 'var(--miss)'); });
+      if (path.length) { h += line(path, 'var(--pick)'); path.forEach(k => cls[k] = 'pk'); }
       svg.innerHTML = h;
       const ring = st.ring && !st.done ? B.w[st.ring.i][1] : [];
       cells.forEach((b, k) => { const n = ring.indexOf(k); b.className = (cls[k] || '') + (n >= 0 ? ' ring' : ''); if (n >= 0 && st.ring.order) b.dataset.n = n + 1; else delete b.dataset.n; b.setAttribute('aria-pressed', path.includes(k)); });
