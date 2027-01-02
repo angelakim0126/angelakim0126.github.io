@@ -74,6 +74,12 @@ place, and each animal has its own moves and its own things to steal.
   `art.js`). They live at camp and say things when you walk by. One more joins after every place you win.
 - Bad guys (Iris's idea): one each in places 2, 4 and 6 (`darkOf()`, `startBad()`). When they die, no star comes for
   them and their shadows sink into the Dark Forest. Names and words are `BADNAMES`, `BADPOOL` and `BAD` in `stories.js`.
+- The Dark Forest's own clan: 14 more shadows (`army` in `darkOf()`, names in `SHADOWNAMES`). Two or three sneak into
+  places 3 to 6 (`addShades()`, `stepShades()`); they stay off land you marked. Beaten ones stay gone.
+- Death (Iris's idea, told gently and without blood): `farewell()`. One clanmate dies guarding the little ones in
+  place 4, the old leader dies of old age after place 6, and one clanmate dies in the Dark Forest. Names the player
+  gave to friends are never picked. The dead are kept in `S.stars` and speak at the Moonstone.
+- Leaders have nine lives (`livesOf()`). Losing a battle costs one; the last one is never lost.
 - Number 7, the Dark Forest (`startDark()`): four other clans join, they beat the three shadows, and together
   they destroy the forest with light. She can leave and come back; it remembers how far she got.
 - After that, "Start a new adventure" plays the mountain again with the same animal and clan,

@@ -77,6 +77,16 @@ window.Stories = {
   },
   /* ---- the bad guys, and the Dark Forest. {n} = the bad guy's name, {an} = what kind of animal ---- */
   BADNAMES: ['Grimgrudge', 'Coldscar', 'Murkshade', 'Hollowheart', 'Bitterbite', 'Nightspite', 'Ashgrin', 'Rottenroot', 'Cruelwind'],
+  /* the rest of the Dark Forest: shadows of bad animals from long ago */
+  SHADOWNAMES: ['Gloomgrin', 'Sourheart', 'Snarlroot', 'Thornspite', 'Frostgrudge', 'Mudsneer', 'Cindersnarl', 'Bleakbite', 'Hissmoss', 'Gnarltooth', 'Duskgrumble', 'Spitevine', 'Moldmutter', 'Crackbone', 'Ironscowl', 'Sludgestep', 'Fogfury', 'Wiltwhisper', 'Dustsnap', 'Stonesulk'],
+  SHADOWPOOL: { land: ['wolf', 'raven', 'redfox', 'lynx', 'hornedowl', 'blackbear', 'snappingturtle', 'leopard', 'alligator', 'komodo'], sea: ['octopus', 'hammerhead', 'whiteshark', 'orca', 'seaturtle', 'seaotter', 'dolphin'] },
+  PACK: [
+    { x: 'Branches crack on the left. Then on the right. Three shadows walk around you in a circle, and it gets smaller and smaller.', say: '"Look, they brought us dinner. All the clans at once!"' },
+    { x: 'You hear whispers from every tree. Three more shadows drop down from the branches, without a sound.', say: '"We were leaders once. Nobody remembers our names. Soon, nobody will remember yours."' } ],
+  /* ---- when somebody good dies. {n} = the name, {b} = the bad guy ---- */
+  LASTWORDS: { guard: '"Are the little ones okay?"', brave: '"Did I do it? Are you safe?"', leader: '"I am not afraid. I had a long, good life, and I got to see you grow up."' },
+  ANSWER: { guard: '"Every one of them. Because of you."', brave: '"We all are. You saved us."', leader: '"I will take care of everybody. I promise."' },
+  GIFTS: [['🌸', 'A flower', 'You put the flower next to {n}. It smells like spring, and like home.'], ['{food}', 'The best food from the pile', 'You give {n} the very best one. "For the long way," you say.'], ['🪶', 'A feather that flew in with the wind', 'You lay down the feather. It is as light as {n} will be tonight.']],
   /* who they can be, in places 2, 4 and 6 */
   BADPOOL: { land: [['raven', 'redfox', 'serval', 'snappingturtle', 'lemur'], ['leopard', 'wolf', 'alligator', 'mountainlion', 'harpyeagle'], ['komodo', 'jaguar', 'hippo', 'blackbear', 'lion']], sea: [['octopus', 'seaotter', 'dolphin'], ['hammerhead', 'seaturtle', 'octopus'], ['whiteshark', 'orca', 'hammerhead']] },
   BAD: [

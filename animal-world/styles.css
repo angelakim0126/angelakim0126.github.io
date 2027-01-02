@@ -264,3 +264,5 @@ h2 { font-size: 2rem; }
 .kin { gap: 12px 10px; margin-top: 10px; } .kin figure { width: 132px; } .kin canvas { width: 132px !important; height: 92px !important; }
 .spot.dark .place { background: rgba(64,46,98,.92); color: #fff; } .spot.dark.done .place { background: rgba(253,253,251,.9); color: inherit; } .spot.dark.locked .num { background: #cfc8de; } .spot.dark.now .num, .spot.dark.now .play { --fill: #c9aef0; }
 .zoo { text-align: center; font: 400 1.35rem/1.2 var(--hand); margin: 2px 0 12px; }
+.army { gap: 4px; margin: 2px 0 8px; } .army figure { width: 76px; } .army canvas { width: 76px !important; height: 54px !important; } .army figcaption { font-size: .86rem; line-height: 1.1; }
+.kin.sky { background: linear-gradient(#131b45, #2c3d7c); border-radius: 18px; padding: 12px 8px; color: #fff; } .kin.sky figcaption, .kin.sky b { color: #fff; }

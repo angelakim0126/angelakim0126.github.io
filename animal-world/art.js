@@ -7,10 +7,10 @@
   const HEAD = { lynx: [51, -99], wolf: [61, -99], redfox: [49, -80], fennec: [43, -68], arcticfox: [47, -73], husky: [57, -95], housecat: [43, -77], hornedowl: [14, -99] }, SIZE = { housecat: .98, fennec: .95, pygmyhippo: .9, kookaburra: .86, meerkat: .94 };
   const kOf = id => SIZE[id] || SP.a[id].k;
   /* the same animal in another coat (1 to 5), or 'dark' for the shadows of the Dark Forest. The picture is painted over once and kept */
-  const COATS = { 1: ['multiply', '#f4cf9c'], 2: ['multiply', '#bccadf'], 3: ['multiply', '#98827a'], 4: ['screen', '#4c4438'], 5: ['multiply', '#eaa983'], dark: ['multiply', '#57487e'] }, dyed = {};
+  const COATS = { 1: ['multiply', '#f4cf9c'], 2: ['multiply', '#bccadf'], 3: ['multiply', '#98827a'], 4: ['screen', '#4c4438'], 5: ['multiply', '#eaa983'], dark: ['multiply', '#57487e'], star: ['screen', '#6f8fe0'] }, dyed = {};
   function dye(name, coat) {
     const p = pic(name); if (!coat || !COATS[coat] || !p.ok) return p.img; const key = name + coat; if (dyed[key]) return dyed[key];
-    const old = Object.keys(dyed); if (old.length > 26) delete dyed[old[0]];
+    const old = Object.keys(dyed); if (old.length > 44) delete dyed[old[0]];
     const g = dyed[key] = document.createElement('canvas'), q = g.getContext('2d'); g.width = p.img.naturalWidth; g.height = p.img.naturalHeight; q.drawImage(p.img, 0, 0); q.globalCompositeOperation = COATS[coat][0]; q.fillStyle = COATS[coat][1]; q.fillRect(0, 0, g.width, g.height);
     if (coat === 'dark') { q.globalCompositeOperation = 'screen'; q.fillStyle = '#0d061c'; q.fillRect(0, 0, g.width, g.height); q.globalCompositeOperation = 'multiply'; q.fillStyle = '#a89ac4'; q.fillRect(0, 0, g.width, g.height); } q.globalCompositeOperation = 'destination-in'; q.drawImage(p.img, 0, 0); return g;
   }
@@ -38,7 +38,7 @@
   function animal(c, an, o) {
     o = o || {}; const id = an.id, m = SP.a[id], t = o.t || 0, k = kOf(id), swim = swims.includes(id), big = pic(id);
     const moving = !o.hurt && !(o.mouth > .3) && (o.walk > .25 || (swim && t > 1.01)), run = moving ? pic(id + '-walk') : null; if (!big.ok && !(run && run.ok)) return;
-    c.save(); c.scale(k, k); c.imageSmoothingQuality = 'high'; if (o.coat === 'dark') { c.shadowColor = 'rgba(164,110,240,.8)'; c.shadowBlur = 9; }
+    c.save(); c.scale(k, k); c.imageSmoothingQuality = 'high'; if (o.coat === 'dark' && !o.plain) { c.shadowColor = 'rgba(164,110,240,.8)'; c.shadowBlur = 9; }
     if (swim) c.translate(0, Math.sin(t * 1.7) * 2.4);
     if (run && run.ok) frame(c, m.w, dye(id + '-walk', o.coat), Math.floor(t * (o.walk > .25 ? 10.5 : 5)) % 6);
     else if (big.ok) { const breathe = 1 + Math.sin(t * 2.1 + id.length) * .009, blink = o.blink || ((t + id.length * .37) % 4.1) < .13; c.scale(1, breathe); frame(c, m.s, dye(id, o.coat), o.hurt ? 2 : o.mouth > .3 ? 1 : blink ? 3 : 0); }
