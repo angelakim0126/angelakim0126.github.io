@@ -144,7 +144,7 @@
   function help(g, need, st, first) {
     const c = (x, k) => `<div class="demo"><div class="cell ${k}">${x}</div>`;
     open(`<h2>How to play ${GAME[g]}</h2>` + (g === 'guess'
-      ? `<p>Find the hidden word in six tries. Type a word, then press Enter.</p>${c('A', 'right')}<p>Teal square: right letter, right spot.</p></div>${c('B', 'near')}<p>Light circle: in the word, but in another spot.</p></div>${c('C', 'miss')}<p>Faded: not in the word.</p></div><p>The first hint gives you a clue. The second gives you a letter.</p>`
+      ? `<p>Find the hidden word in six tries. Type a word, then press Enter.</p>${c('A', 'right')}<p>Green: right letter, right spot.</p></div>${c('B', 'near')}<p>Yellow: in the word, but in another spot.</p></div>${c('C', 'miss')}<p>Gray: not in the word.</p></div><p>The first hint gives you a clue. The second gives you a letter.</p>`
       : `<p>Every letter on the board belongs to one word. All the words fit the theme at the top.</p><ul><li>Drag across letters that touch, or tap them one by one and press Enter. Diagonal is fine.</li><li>One golden word names the theme. It goes from one side of the board to the other.</li><li>Other words of 4 letters or more fill the dots. ${need} of them earn a hint.</li></ul>`)
       + `<button class="btn big" data-close>Play</button>${g === 'trails' && !st.done && !first ? '<button class="btn line" data-give>Show me the answers</button>' : ''}`);
     const gv = sheet.querySelector('[data-give]'); let sure = false;
