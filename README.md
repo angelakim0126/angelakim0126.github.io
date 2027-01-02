@@ -12,6 +12,7 @@ Landing page for personal projects I've built with Claude for my kids:
 - 🐾 [Animal World](https://angelakim0126.github.io/animal-world/) — for Iris (she designed it: explore, mark territory, battle, and a book of animal facts)
 - π [Pi Digits Challenge](https://angelakim0126.github.io/pi/) — for George
 - ⏱️ [MATHCOUNTS Prep](https://angelakim0126.github.io/mathcounts/) — for George (countdown matches, timed past tests, missed-problem list)
+- 🖍️ [Family Game Hub](https://angelakim0126.github.io/family/) — for Iris and George together (Word Guess and Word Trails, for restaurants and car rides)
 - 🔴 [Iris's Secret Pokemon Quest](https://angelakim0126.github.io/pokemon-quest/) — for Iris (learn → quiz → battle, all 1025 Pokemon)
 
 ### Iris's Secret Pokemon Quest
@@ -113,3 +114,20 @@ Linked from George's Game Hub. Three tabs:
 - **Play music** (`music.js`): plays a pasted YouTube or YouTube Music link in YouTube's player. Links are saved in the browser.
 - **Missed**: saved in the browser. "Copy" moves the list to a private Claude page that writes similar
   questions. That page uses its own copies of `tests.js` and `questions.js`, so update both together.
+
+### Family Game Hub
+
+Two word games for a shared phone: Word Guess (six tries) and Word Trails (connect the letters).
+Linked from the bottom of both kids' hubs. Works offline after the first visit.
+
+- Topics: Iris gets everyday words and Pokemon. George gets harder everyday words and his Science
+  Olympiad events (Remote Sensing, Solar System, Circuit Lab). Team puzzles mix Pokemon and science.
+- Limits: one daily puzzle per game and topic, then a few bonus puzzles and races. Change
+  `BONUS_PER_DAY` and `RACES_PER_DAY` at the top of `family/app.js`.
+- Everyone sees the same daily puzzle on any phone. Progress, streaks and race wins are saved
+  only in the browser of the phone they were played on.
+- Word lists and themes: `family/tools/words-everyday.js`, `words-science.js` and `themes.js`.
+  After changing one, run `node family/tools/build.js` (about two minutes). It checks every board.
+  Pokemon clues come from the Pokemon Quest data. Don't edit `family/data/` by hand.
+- After changing anything in `family/`, raise `VERSION` in `family/sw.js`, or phones keep the old copy.
+- Font: Grandstander (SIL Open Font License). Accepted words: SCOWL. Licenses are in the folder.

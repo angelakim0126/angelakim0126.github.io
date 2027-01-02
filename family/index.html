@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Family Game Hub</title>
+  <meta name="description" content="Word puzzles for two kids and one phone." />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#131a33" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Family Games" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-180.png" />
+  <link rel="preload" href="fonts/grandstander.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="paper"><noscript>This page needs JavaScript to play.</noscript></div>
+  <div id="say" class="sr" role="status" aria-live="polite"></div>
+  <dialog id="sheet"></dialog>
+  <script src="data/words.js"></script>
+  <script src="data/boards.js"></script>
+  <script src="data/dict.js"></script>
+  <script src="guess.js"></script>
+  <script src="trails.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
