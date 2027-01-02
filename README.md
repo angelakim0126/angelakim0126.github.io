@@ -76,9 +76,10 @@ place, and each animal has its own moves and its own things to steal.
   them and their shadows sink into the Dark Forest. Names and words are `BADNAMES`, `BADPOOL` and `BAD` in `stories.js`.
 - The Dark Forest's own clan: 14 more shadows (`army` in `darkOf()`, names in `SHADOWNAMES`). Two or three sneak into
   places 3 to 6 (`addShades()`, `stepShades()`); they stay off land you marked. Beaten ones stay gone.
-- Death (Iris's idea, told gently and without blood): `farewell()`. One clanmate dies guarding the little ones in
-  place 4, the old leader dies of old age after place 6, and one clanmate dies in the Dark Forest. Names the player
-  gave to friends are never picked. The dead are kept in `S.stars` and speak at the Moonstone.
+- Death (Iris's idea, told gently and without blood): `farewell()`. Clanmates die by chance: the place, the clanmate and
+  the story (`DEATHS`, `BRAVE` in `stories.js`) are all random, but at least 3 (`MIN_GONE`) in every adventure of every
+  section. `rollGone()` shares them out over the places, and the Dark Forest makes up for any that are missing. The old
+  leader always dies of old age after place 6. The dead are kept in `S.stars` and speak at the Moonstone.
 - Leaders have nine lives (`livesOf()`). Losing a battle costs one. When the last one is gone the
   leader dies (`lastLife()`), and the player picks a clanmate to go on as (`chooseHeir()`), with that coat and nine new lives.
 - Number 7, the Dark Forest (`startDark()`): four other clans join, they beat the three shadows, and together
