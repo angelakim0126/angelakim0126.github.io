@@ -266,3 +266,4 @@ h2 { font-size: 2rem; }
 .zoo { text-align: center; font: 400 1.35rem/1.2 var(--hand); margin: 2px 0 12px; }
 .army { gap: 4px; margin: 2px 0 8px; } .army figure { width: 76px; } .army canvas { width: 76px !important; height: 54px !important; } .army figcaption { font-size: .86rem; line-height: 1.1; }
 .kin.sky { background: linear-gradient(#131b45, #2c3d7c); border-radius: 18px; padding: 12px 8px; color: #fff; } .kin.sky figcaption, .kin.sky b { color: #fff; }
+.heirs button { width: 140px; background: #fff; border: 2.5px solid #d8d3c8; border-radius: 18px; padding: 6px 4px 10px; cursor: pointer; color: inherit; } .heirs button:hover, .heirs button:focus-visible { border-color: #6db848; background: #f2fae9; } .heirs canvas { pointer-events: none; }
